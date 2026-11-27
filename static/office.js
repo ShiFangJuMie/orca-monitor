@@ -341,6 +341,7 @@
 
       this.firstSnapshot = true;
       this.motionMap = new Map();
+      this.taskSeatMap = new Map();
       this.celebratingDone = new Map();
 
       this.pets = [
@@ -434,6 +435,10 @@
     }
 
     getEffectiveDayPeriod() {
+      const urlTmode = new URLSearchParams(window.location.search).get('tmode');
+      if (!this._tmodeUserChanged && (urlTmode === 'day' || urlTmode === 'dusk' || urlTmode === 'night')) {
+        return urlTmode;
+      }
       if (this.timeMode === 'day' || this.timeMode === 'dusk' || this.timeMode === 'night') {
         return this.timeMode;
       }
@@ -1062,8 +1067,8 @@
     }
 
     /**
-     * Draw Modern Minimalist Studio Workstation:
-     * - Unoccupied: 100% clean, empty warm-oak tabletop (zero monitors, towers, or clutter).
+     * Draw Modern Minimalist Studio Workstation (HD-2D Colored Outlines, 5-Tone Wood Ramp & Soft Contact AO):
+     * - Unoccupied: 100% clean, empty warm-walnut/oak tabletop with natural wood grain & chamfered corners.
      * - Occupied: Hero opens a sleek 16-bit aluminum laptop centered on the desk + front LED progress bar.
      */
     drawStudioWorkstation(targetCtx, seat, stInfo) {
@@ -1076,23 +1081,37 @@
       const occupied = !!stInfo?.active;
       const pal = occupied ? (ENGINE_PALETTES[stInfo.engine] || ENGINE_PALETTES.unknown) : null;
 
-      px(dx - 1, dy + 17, 40, 4, 'rgba(7, 10, 18, 0.30)');
+      // Multi-layer elliptical ambient occlusion contact shadow (grounds desk softly into floor)
+      px(dx - 3, dy + 16, 44, 5, 'rgba(6, 9, 18, 0.12)');
+      px(dx - 1, dy + 16, 40, 4, 'rgba(6, 9, 18, 0.22)');
+      px(dx + 2, dy + 17, 34, 3, 'rgba(6, 9, 18, 0.32)');
       if (occupied && pal) {
-        px(dx + 2, dy + 16, 34, 4, pal.glow);
+        px(dx + 3, dy + 16, 32, 4, pal.glow);
       }
 
-      // Minimalist warm-oak tabletop & front modesty panel
-      px(dx, dy, 38, 15, '#141016');
-      px(dx + 1, dy + 1, 36, 4, occupied ? '#d49a6a' : '#c68f63');
-      px(dx + 1, dy + 4, 36, 1, occupied ? '#e2ae80' : '#d39d72');
-      px(dx + 1, dy + 5, 36, 9, occupied ? '#9f6640' : '#8f5b3a');
-      px(dx + 1, dy + 5, 36, 1, '#78492c');
+      // Colored sel-out walnut outlines (chamfered top corners, zero harsh pure-black box!)
+      px(dx + 1, dy, 36, 1, occupied ? '#523321' : '#462b1c');
+      px(dx, dy + 1, 38, 13, '#382115');
+      px(dx + 1, dy + 14, 36, 1, '#24150e');
+
+      // 5-step hue-shifted warm oak tabletop + subtle organic grain streaks
+      px(dx + 1, dy + 1, 36, 1, occupied ? '#e4b78d' : '#d5a77e');
+      px(dx + 1, dy + 2, 36, 2, occupied ? '#ca9164' : '#ba8358');
+      px(dx + 1, dy + 4, 36, 1, occupied ? '#d8a376' : '#c79368');
+      const gOff = (seat.idx * 7) % 11;
+      px(dx + 4 + gOff, dy + 2, 6, 1, occupied ? '#bc8357' : '#ad774d');
+      px(dx + 20 + (gOff % 7), dy + 3, 7, 1, occupied ? '#bc8357' : '#ad774d');
+
+      // Shaded vertical gradient on front modesty panel
+      px(dx + 1, dy + 5, 36, 1, '#683d24');
+      px(dx + 1, dy + 6, 36, 3, occupied ? '#9a623f' : '#8b5737');
+      px(dx + 1, dy + 9, 36, 3, occupied ? '#885334' : '#7a492d');
+      px(dx + 1, dy + 12, 36, 2, occupied ? '#744429' : '#683c24');
 
       if (occupied && pal) {
         // Diegetic Front Modesty-Panel Pixel Stage LED Progress Bar
-        // (Amber = Reading/Planning, Cyan = Coding, Violet = Command/Testing, Emerald = Subagent Swarm)
-        px(dx + 5, dy + 7, 28, 5, '#141016');
-        px(dx + 6, dy + 8, 26, 3, '#0b101d');
+        px(dx + 5, dy + 7, 28, 5, '#261710');
+        px(dx + 6, dy + 8, 26, 3, '#0d1322');
         const pct = stInfo.phasePct || 30;
         const pCol = stInfo.phaseCol || pal.dot;
         const pHi = stInfo.phaseHi || '#ffffff';
@@ -1106,32 +1125,31 @@
           px(dx + 34, dy + 8, 2, 3, '#ef4444');
         }
       } else {
-        // Clean recessed wood seam on unoccupied desks
-        px(dx + 8, dy + 9, 22, 1, '#75472b');
+        px(dx + 8, dy + 9, 22, 1, '#693d24');
       }
 
-      // Sleek matte-charcoal steel desk legs
-      px(dx + 2, dy + 15, 4, 4, '#141016');
-      px(dx + 3, dy + 15, 2, 3, '#334155');
-      px(dx + 32, dy + 15, 4, 4, '#141016');
-      px(dx + 33, dy + 15, 2, 3, '#334155');
+      // Sleek dark-gunmetal desk legs with colored outline
+      px(dx + 2, dy + 15, 4, 4, '#1e2533');
+      px(dx + 3, dy + 15, 2, 3, '#3b475c');
+      px(dx + 32, dy + 15, 4, 4, '#1e2533');
+      px(dx + 33, dy + 15, 2, 3, '#3b475c');
 
       // Sleek 16-Bit Pixel Laptop (only present when an engineer is seated at the desk!)
       if (occupied && pal) {
-        const lx = dx + 11; // 14px wide, centered directly in front of the 16px seated hero (dx + 10..26)
+        const lx = dx + 11;
         const lidGlow = stInfo.phaseCol || pal.led;
         const lidHi = stInfo.phaseHi || '#ffffff';
 
-        // Chamfered aluminum laptop lid outline
-        px(lx + 1, dy - 6, 12, 1, '#141018');
-        px(lx,     dy - 5, 14, 7, '#141018');
+        // Chamfered anodized-slate laptop lid outline
+        px(lx + 1, dy - 6, 12, 1, '#222c3d');
+        px(lx,     dy - 5, 14, 7, '#1b2433');
 
         // Screen edge glow along top rim + subtle typing light shimmer
         px(lx + 1, dy - 5, 12, 1, lidGlow);
         px(lx + 2 + ((this.tick * 3 + seat.idx) % 8), dy - 5, 2, 1, lidHi);
 
         // Brushed silver / space-grey anodized aluminum back shell
-        px(lx + 1, dy - 4, 12, 2, '#e2e8f0');
+        px(lx + 1, dy - 4, 12, 2, '#e6edf5');
         px(lx + 1, dy - 2, 12, 2, '#cbd5e1');
         px(lx + 1, dy,     12, 1, '#94a3b8');
 
@@ -1141,12 +1159,12 @@
 
         // Dark hinge crease + slim base wedge resting on oak tabletop
         px(lx + 1, dy + 1, 12, 1, '#334155');
-        px(lx,     dy + 2, 14, 1, '#141018');
+        px(lx,     dy + 2, 14, 1, '#1e293b');
         px(lx + 1, dy + 2, 12, 1, '#94a3b8');
-        px(lx + 1, dy + 3, 12, 1, 'rgba(15, 23, 42, 0.28)');
+        px(lx + 1, dy + 3, 12, 1, 'rgba(20, 14, 10, 0.30)');
 
         // Minimalist wireless mouse beside the laptop
-        px(lx + 16, dy + 1, 3, 2, '#141018');
+        px(lx + 16, dy + 1, 3, 2, '#263142');
         px(lx + 17, dy + 1, 1, 1, '#e2e8f0');
       }
     }
@@ -1174,23 +1192,23 @@
       const loungeFloorY = loungeWallY + 32;
       const sc = this.shiftCol;
 
-      // 1. West Wing Workspace Floor — Modern Tech Office Commercial Carpet / Terrazzo / Maple
+      // 1. West Wing Workspace Floor — Organic HD-2D Seamless Weave / Soft Terrazzo / Warm Maple (No harsh 16x16 chessboard!)
       if (this.floorStyle === 'terrazzo') {
-        for (let ty = 36; ty < worldH; ty += 16) {
-          for (let tx = 0; tx < partX; tx += 16) {
-            const cw = Math.min(16, partX - tx);
-            const ch = Math.min(16, worldH - ty);
-            const h = hash2d(tx >> 4, ty >> 4);
-            const base = ['#7d8594', '#798190', '#808897'][h % 3];
+        px(0, 36, partX, worldH - 36, '#767f8e');
+        for (let ty = 36; ty < worldH; ty += 24) {
+          for (let tx = 0; tx < partX; tx += 24) {
+            const cw = Math.min(24, partX - tx);
+            const ch = Math.min(24, worldH - ty);
+            const h = hash2d(tx >> 3, ty >> 3);
+            const base = ['#788190', '#747d8c', '#7a8392'][h % 3];
             px(tx, ty, cw, ch, base);
-            px(tx, ty, cw, 1, '#8790a0');
-            px(tx, ty, 1, ch, '#707887');
-            px(tx + (h % 11) + 2, ty + ((h >>> 4) % 11) + 2, 1, 1, '#929bab');
-            px(tx + ((h >>> 8) % 11) + 3, ty + ((h >>> 12) % 11) + 3, 1, 1, '#68707e');
+            px(tx, ty, cw, 1, 'rgba(255,255,255,0.04)');
+            px(tx + (h % 17) + 2, ty + ((h >>> 4) % 17) + 2, 1, 1, '#8d96a6');
+            px(tx + ((h >>> 8) % 17) + 3, ty + ((h >>> 12) % 17) + 3, 1, 1, '#656e7c');
           }
         }
       } else if (this.floorStyle === 'maple') {
-        const tones = ['#9c8772', '#97826d', '#a18c77', '#947f6a'];
+        const tones = ['#9a826b', '#937b64', '#a08870', '#8f7760'];
         for (let row = 0; row < Math.ceil((worldH - 36) / 6); row++) {
           const py = 36 + row * 6;
           let x = -(hash2d(row, 19) % 24);
@@ -1202,82 +1220,106 @@
             const x1 = Math.min(partX, x + w);
             if (x1 > x0) {
               px(x0, py, x1 - x0, 6, col);
-              px(x0, py + 5, x1 - x0, 1, '#8a7560');
-              if (x + w < partX) px(x + w - 1, py, 1, 6, '#87725d');
+              px(x0, py, x1 - x0, 1, 'rgba(255,244,228,0.06)');
+              px(x0, py + 5, x1 - x0, 1, '#826b56');
+              if (x + w < partX) px(x + w - 1, py, 1, 6, '#7e6853');
             }
             x += w;
             seg++;
           }
         }
       } else {
-        for (let ty = 36; ty < worldH; ty += 16) {
-          for (let tx = 0; tx < partX; tx += 16) {
-            const cw = Math.min(16, partX - tx);
-            const ch = Math.min(16, worldH - ty);
-            const gx = tx >> 4, gy = ty >> 4;
-            const quarterTurn = (gx + gy) & 1;
-            const base = quarterTurn ? '#4b5362' : '#4f5868';
-            px(tx, ty, cw, ch, base);
+        // Silky painterly HD-2D north-to-south skylight gradient carpet + ultra-fine 1px wool grain (zero blocky patches!)
+        const fg = bctx.createLinearGradient(0, 36, 0, worldH);
+        fg.addColorStop(0, '#475264');
+        fg.addColorStop(0.45, '#3c4555');
+        fg.addColorStop(1, '#313948');
+        bctx.fillStyle = fg;
+        bctx.fillRect(0, 36, partX, worldH - 36);
 
-            const fleckLight = quarterTurn ? '#555e6f' : '#596375';
-            const fleckDark = quarterTurn ? '#434b59' : '#474f5e';
-            for (let k = 0; k < 5; k++) {
-              const fx = tx + ((hash2d(gx * 7 + k, gy) >>> 3) % Math.max(1, cw - 1));
-              const fy = ty + ((hash2d(gx, gy * 11 + k) >>> 5) % Math.max(1, ch - 1));
-              if (quarterTurn) {
-                px(fx, fy, 1, Math.min(2, ty + ch - fy), k % 2 === 0 ? fleckLight : fleckDark);
-              } else {
-                px(fx, fy, Math.min(2, tx + cw - fx), 1, k % 2 === 0 ? fleckLight : fleckDark);
-              }
+        for (let py = 38; py < worldH - 3; py += 4) {
+          for (let px0 = 4; px0 < partX - 3; px0 += 6) {
+            const h = hash2d(px0 * 7 + 3, py * 13 + 5);
+            const fx = px0 + (h % 5);
+            const fy = py + ((h >>> 4) % 3);
+            if ((h % 3) === 0) {
+              px(fx, fy, 1, 1, 'rgba(255, 255, 255, 0.025)');
+            } else if ((h % 3) === 1) {
+              px(fx, fy, 1, 1, 'rgba(8, 12, 22, 0.055)');
             }
           }
         }
       }
 
-      const pantryTile = this.getTintedCanvas('floor_2', { h: 30, s: 14, b: 56, c: -88, keepOutline: false });
-      const loungeTile = this.getTintedCanvas('floor_1', { h: 212, s: 34, b: -22, c: -88, keepOutline: false });
+      const pantryTile = this.getTintedCanvas('floor_2', { h: 32, s: 16, b: 48, c: -94, keepOutline: false });
+      const loungeTile = this.getTintedCanvas('floor_1', { h: 216, s: 30, b: -28, c: -94, keepOutline: false });
 
-      // 2. Pantry Porcelain Floor + Doorway Threshold
+      // 2. Pantry Porcelain Floor + Painterly Warm Glaze + Doorway Threshold
       for (let y = 36; y < loungeWallY; y += 16) {
         for (let x = eastX; x < worldW; x += 16) bctx.drawImage(pantryTile, x, y);
       }
+      const pg = bctx.createLinearGradient(0, 36, 0, loungeWallY);
+      pg.addColorStop(0, 'rgba(252, 246, 235, 0.22)');
+      pg.addColorStop(1, 'rgba(226, 214, 198, 0.14)');
+      bctx.fillStyle = pg;
+      bctx.fillRect(eastX, 36, worldW - eastX, loungeWallY - 36);
       const pDoorY0 = Math.round(4.8 * TILE), pDoorY1 = Math.round(7.6 * TILE);
       for (let y = pDoorY0; y < pDoorY1; y += 16) bctx.drawImage(pantryTile, partX, y);
       px(partX, pDoorY0, 2, pDoorY1 - pDoorY0, '#333b4a');
       px(partX + 1, pDoorY0, 1, pDoorY1 - pDoorY0, '#94a3b8');
 
-      // 3. Reading Lounge Rug Floor + Warm Accent Carpet Under Sofa Group
+      // 3. Reading Lounge Floor + Velvety Twilight Gradient + Tasseled Woven Rug
       for (let y = loungeFloorY; y < worldH; y += 16) {
         for (let x = eastX; x < worldW; x += 16) bctx.drawImage(loungeTile, x, y);
       }
+      const lfg = bctx.createLinearGradient(0, loungeFloorY, 0, worldH);
+      lfg.addColorStop(0, 'rgba(24, 34, 56, 0.22)');
+      lfg.addColorStop(1, 'rgba(10, 16, 30, 0.36)');
+      bctx.fillStyle = lfg;
+      bctx.fillRect(eastX, loungeFloorY, worldW - eastX, worldH - loungeFloorY);
       const lDoorY0 = Math.round(14.0 * TILE), lDoorY1 = Math.round(16.8 * TILE);
       for (let y = lDoorY0; y < lDoorY1; y += 16) bctx.drawImage(loungeTile, partX, y);
       px(partX, lDoorY0, 2, lDoorY1 - lDoorY0, '#333b4a');
       px(partX + 1, lDoorY0, 1, lDoorY1 - lDoorY0, '#94a3b8');
 
-      // Cozy woven centerpiece area rug beneath the Reading Lounge sofas & coffee table!
+      // Cozy woven centerpiece area rug with fringe tassels & soft ground shadow!
       const rugX = Math.round((this.eastStartCol + 2.9) * TILE);
       const rugY = Math.round(12.6 * TILE);
-      px(rugX, rugY, 64, 60, '#1e293b');
-      px(rugX + 1, rugY + 1, 62, 58, '#854d0e');
-      px(rugX + 3, rugY + 3, 58, 54, '#a16207');
-      px(rugX + 6, rugY + 6, 52, 48, '#78350f');
-      px(rugX + 8, rugY + 8, 48, 44, '#92400e');
+      px(rugX - 1, rugY + 1, 66, 60, 'rgba(6, 9, 18, 0.26)');
+      for (let ty = rugY + 3; ty < rugY + 57; ty += 3) {
+        px(rugX - 2, ty, 2, 1, '#d6c7b2');
+        px(rugX + 64, ty, 2, 1, '#d6c7b2');
+      }
+      px(rugX, rugY, 64, 60, '#3b1812');
+      px(rugX + 1, rugY + 1, 62, 58, '#7c2d12');
+      px(rugX + 3, rugY + 3, 58, 54, '#b45309');
+      px(rugX + 4, rugY + 4, 56, 52, '#92400e');
+      px(rugX + 7, rugY + 7, 50, 46, '#6c2711');
+      px(rugX + 9, rugY + 9, 46, 42, '#853516');
 
       const midDoorX = eastX + Math.round(4.4 * TILE);
       bctx.drawImage(pantryTile, midDoorX, loungeWallY);
       bctx.drawImage(loungeTile, midDoorX, loungeWallY + 16);
 
+      // Soft Perimeter Ambient Occlusion along outer & partition walls (grounds room edges like HD-2D!)
+      px(3, 38, 5, worldH - 41, 'rgba(6, 9, 18, 0.18)');
+      px(8, 38, 5, worldH - 41, 'rgba(6, 9, 18, 0.08)');
+      px(partX - 6, 38, 6, worldH - 41, 'rgba(6, 9, 18, 0.14)');
+      px(eastX, 38, 5, worldH - 41, 'rgba(6, 9, 18, 0.12)');
+      px(worldW - 9, 38, 6, worldH - 41, 'rgba(6, 9, 18, 0.16)');
+      px(3, worldH - 10, worldW - 6, 7, 'rgba(6, 9, 18, 0.18)');
+      px(3, worldH - 16, worldW - 6, 6, 'rgba(6, 9, 18, 0.08)');
+
       // 4. Architectural Walls & Multi-Step AO
       const drawWallSpan = (x, y, w, h = 38) => {
-        px(x, y, w, h, '#2b3a4f');
-        px(x, y, w, 3, '#182230');
+        px(x, y, w, h, '#28364a');
+        px(x, y, w, 3, '#16202e');
         px(x, y + h - 9, w, 1, '#3b4f6b');
-        px(x, y + h - 8, w, 5, '#222f42');
-        px(x, y + h - 3, w, 3, '#121824');
-        px(x, y + h,     w, 3, 'rgba(6, 9, 16, 0.32)');
-        px(x, y + h + 3, w, 3, 'rgba(6, 9, 16, 0.15)');
-        px(x, y + h + 6, w, 2, 'rgba(6, 9, 16, 0.05)');
+        px(x, y + h - 8, w, 5, '#202c3e');
+        px(x, y + h - 3, w, 3, '#131b28');
+        px(x, y + h,     w, 4, 'rgba(6, 9, 18, 0.34)');
+        px(x, y + h + 4, w, 4, 'rgba(6, 9, 18, 0.18)');
+        px(x, y + h + 8, w, 4, 'rgba(6, 9, 18, 0.07)');
       };
       drawWallSpan(0, 0, partX, 38);
       drawWallSpan(eastX, 0, worldW - eastX, 38);
@@ -1286,102 +1328,101 @@
       const rightSpanX = midDoorX + 18;
       drawWallSpan(eastX, loungeWallY, leftSpanW, 32);
       drawWallSpan(rightSpanX, loungeWallY, worldW - rightSpanX, 32);
-      px(eastX, loungeWallY - 3, leftSpanW, 4, '#121824');
-      px(rightSpanX, loungeWallY - 3, worldW - rightSpanX, 4, '#121824');
+      px(eastX, loungeWallY - 3, leftSpanW, 4, '#131b28');
+      px(rightSpanX, loungeWallY - 3, worldW - rightSpanX, 4, '#131b28');
 
       const drawPillar = (y0, y1) => {
         const ph = Math.max(8, y1 - y0);
-        px(partX - 2, y0, 2, ph, 'rgba(6, 9, 16, 0.18)');
-        px(partX, y0, 16, ph, '#131926');
-        px(partX, y0, 1, ph, '#070a10');
-        px(partX + 15, y0, 1, ph, '#070a10');
-        px(partX + 2, y0 + ph - 6, 12, 5, '#2b3a4f');
+        px(partX - 3, y0, 3, ph, 'rgba(6, 9, 18, 0.20)');
+        px(partX, y0, 16, ph, '#141c2b');
+        px(partX, y0, 1, ph, '#0b101a');
+        px(partX + 15, y0, 1, ph, '#0b101a');
+        px(partX + 2, y0 + ph - 6, 12, 5, '#28364a');
       };
       drawPillar(0, pDoorY0);
       drawPillar(pDoorY1, lDoorY0);
       drawPillar(lDoorY1, worldH);
 
-      px(0, 0, 3, worldH, '#121824');
-      px(worldW - 3, 0, 3, worldH, '#121824');
-      px(0, worldH - 3, worldW, 3, '#121824');
+      px(0, 0, 3, worldH, '#101622');
+      px(worldW - 3, 0, 3, worldH, '#101622');
+      px(0, worldH - 3, worldW, 3, '#101622');
 
-      // 5. Rich Lived-In Tech Office Furnishings (Plants are rendered dynamically in `enqueueInteractivePlants` with sway physics!)
+      // 5. Rich Lived-In Tech Office Furnishings (Colored Sel-Out Outlines & Soft Contact Shadows)
 
       // (A) Robot Vacuum Charging Dock at North-West Baseboard
-      px(6, 36, 12, 6, '#141018');
-      px(7, 37, 10, 4, '#334155');
+      px(6, 36, 12, 6, '#1e2738');
+      px(7, 37, 10, 4, '#3b475c');
       px(11, 38, 2, 1, '#4ade80');
 
-      // (B) Central Spine Cylindrical Smart Air Purifier (placed in central open-plan circulation spine between Cluster A & B!)
+      // (B) Central Spine Cylindrical Smart Air Purifier
       const apX = Math.round((9.3 + sc) * TILE) + 4;
       const apY = Math.round(4.15 * TILE);
-      px(apX, apY + 17, 13, 2, 'rgba(0,0,0,0.26)');
-      px(apX, apY, 13, 18, '#141018');
-      px(apX + 1, apY + 1, 11, 16, '#f1f5f9');
+      px(apX - 2, apY + 16, 17, 4, 'rgba(6, 9, 18, 0.18)');
+      px(apX, apY + 17, 13, 3, 'rgba(6, 9, 18, 0.30)');
+      px(apX, apY, 13, 18, '#263142');
+      px(apX + 1, apY + 1, 11, 16, '#eef2f7');
+      px(apX + 1, apY + 1, 3, 16, '#f8fafc');
+      px(apX + 9, apY + 1, 3, 16, '#dce4ee');
       px(apX + 2, apY + 2, 9, 2, '#1e293b');
-      px(apX + 5, apY + 5, 3, 1, '#22c55e'); // green AQI indicator
+      px(apX + 5, apY + 5, 3, 1, '#22c55e');
       px(apX + 2, apY + 11, 9, 4, '#cbd5e1');
 
-      // (C) East Studio Wall: Multifunction Office Laser Printer/Copier + Paper Supply Cabinet (against solid pillar rows 8.2..13.4!)
+      // (C) East Studio Wall: Multifunction Office Laser Printer/Copier + Shredder
       const prX = partX - 30, prY = Math.round(8.3 * TILE);
-      // Printer shadow & body
-      px(prX, prY + 28, 26, 3, 'rgba(0,0,0,0.30)');
-      px(prX, prY, 26, 28, '#141018');
-      px(prX + 1, prY + 1, 24, 5, '#cbd5e1');   // scanner top lid
-      px(prX + 1, prY + 6, 24, 21, '#e2e8f0');  // copier chassis
-      px(prX + 3, prY + 7, 7, 3, '#0f172a');    // touch LCD panel
+      px(prX - 2, prY + 26, 30, 5, 'rgba(6, 9, 18, 0.18)');
+      px(prX, prY + 27, 26, 4, 'rgba(6, 9, 18, 0.30)');
+      px(prX, prY, 26, 28, '#253042');
+      px(prX + 1, prY + 1, 24, 5, '#d5dde8');
+      px(prX + 1, prY + 6, 24, 21, '#e5ebf3');
+      px(prX + 3, prY + 7, 7, 3, '#0f172a');
       px(prX + 4, prY + 8, 2, 1, '#38bdf8');
-      px(prX + 12, prY + 8, 2, 1, '#22c55e');   // ready LED
-      // Recessed paper output slot with crisp white A4 sheet
+      px(prX + 12, prY + 8, 2, 1, '#22c55e');
       px(prX + 4, prY + 12, 18, 4, '#475569');
       px(prX + 7, prY + 13, 11, 2, '#ffffff');
-      // Paper drawers 1 & 2
       px(prX + 3, prY + 18, 20, 4, '#cbd5e1');
       px(prX + 10, prY + 19, 6, 1, '#64748b');
       px(prX + 3, prY + 23, 20, 3, '#cbd5e1');
       px(prX + 10, prY + 24, 6, 1, '#64748b');
 
-      // Stacked A4 Paper Ream Boxes & Paper Shredder beside printer
       const shY = prY + 33;
-      px(prX + 2, shY + 16, 14, 2, 'rgba(0,0,0,0.26)');
-      px(prX + 2, shY, 14, 16, '#141018');
-      px(prX + 3, shY + 1, 12, 14, '#334155');
-      px(prX + 5, shY + 2, 8, 1, '#0f172a'); // shredder slot
-      px(prX + 6, shY + 7, 6, 5, '#1e293b'); // window
-      // White & blue A4 paper reams
-      px(prX + 17, shY + 6, 9, 10, '#141018');
+      px(prX, shY + 15, 28, 3, 'rgba(6, 9, 18, 0.24)');
+      px(prX + 2, shY, 14, 16, '#1e2736');
+      px(prX + 3, shY + 1, 12, 14, '#3b475c');
+      px(prX + 5, shY + 2, 8, 1, '#0f172a');
+      px(prX + 6, shY + 7, 6, 5, '#1e293b');
+      px(prX + 17, shY + 6, 9, 10, '#263142');
       px(prX + 18, shY + 7, 7, 4, '#f8fafc');
       px(prX + 18, shY + 11, 7, 4, '#3b82f6');
 
-      // (D) Central Spine Accents: Architectural Eco-Planter Trough, Mobile Flipchart Easel & Cat Cushion!
+      // (D) Central Spine Accents: Architectural Eco-Planter Trough, Mobile Flipchart Easel & Cat Cushion
       const midColPx = Math.round((9.3 + sc) * TILE);
-      // Sleek slate-grey planter trough at upper center (row 6.2..8.3)
-      px(midColPx, Math.round(7.4 * TILE), 22, 13, '#141018');
-      px(midColPx + 1, Math.round(7.4 * TILE) + 1, 20, 11, '#334155');
-      px(midColPx + 2, Math.round(7.4 * TILE) + 1, 18, 2, '#64748b');
+      const trY = Math.round(7.4 * TILE);
+      px(midColPx - 2, trY + 11, 26, 4, 'rgba(6, 9, 18, 0.24)');
+      px(midColPx, trY, 22, 13, '#1e2736');
+      px(midColPx + 1, trY + 1, 20, 11, '#3b475c');
+      px(midColPx + 2, trY + 1, 18, 2, '#64748b');
 
-      // Mobile Architecture Stand-up Flipchart / Glass Easel at lower-mid center (row 13.8..15.8)
       const eaX = midColPx + 1, eaY = Math.round(13.8 * TILE);
-      px(eaX, eaY + 25, 20, 3, 'rgba(0,0,0,0.28)');
+      px(eaX - 2, eaY + 24, 24, 4, 'rgba(6, 9, 18, 0.24)');
       px(eaX + 2, eaY + 18, 2, 8, '#334155');
       px(eaX + 16, eaY + 18, 2, 8, '#334155');
-      px(eaX, eaY, 20, 19, '#141018');
+      px(eaX, eaY, 20, 19, '#263142');
       px(eaX + 1, eaY + 1, 18, 17, '#f8fafc');
-      px(eaX + 2, eaY + 2, 16, 2, '#6366f1'); // diagram header
-      px(eaX + 3, eaY + 6, 5, 4, '#fde047');  // sticky 1
-      px(eaX + 10, eaY + 6, 6, 4, '#38bdf8'); // sticky 2
-      px(eaX + 6, eaY + 12, 8, 3, '#4ade80'); // sticky 3
+      px(eaX + 2, eaY + 2, 16, 2, '#6366f1');
+      px(eaX + 3, eaY + 6, 5, 4, '#fde047');
+      px(eaX + 10, eaY + 6, 6, 4, '#38bdf8');
+      px(eaX + 6, eaY + 12, 8, 3, '#4ade80');
 
-      // Cozy Round Cat Cushion Pad beside the easel (row 16.5)
       const cbX = midColPx + 3, cbY = Math.round(16.6 * TILE);
-      px(cbX, cbY, 14, 9, '#141018');
-      px(cbX + 1, cbY + 1, 12, 7, '#f97316');
-      px(cbX + 3, cbY + 2, 8, 5, '#ffedd5');
+      px(cbX - 1, cbY + 7, 16, 3, 'rgba(6, 9, 18, 0.24)');
+      px(cbX, cbY, 14, 9, '#5c2810');
+      px(cbX + 1, cbY + 1, 12, 7, '#ea580c');
+      px(cbX + 3, cbY + 2, 8, 5, '#fed7aa');
 
       // 6. East Wing Top: Pantry Café Appliances + Bistro Counter & Barstools
       const px0 = eastX + 8, py0 = 4;
-      px(px0 + 1, py0 + 32, 22, 3, 'rgba(0,0,0,0.22)');
-      px(px0, py0, 24, 33, '#141016');
+      px(px0 - 1, py0 + 31, 26, 4, 'rgba(6, 9, 18, 0.24)');
+      px(px0, py0, 24, 33, '#253042');
       px(px0 + 1, py0 + 1, 22, 31, '#d6dee8');
       px(px0 + 1, py0 + 1, 22, 2, '#f8fafc');
       px(px0 + 20, py0 + 1, 3, 31, '#94a3b8');
@@ -1398,73 +1439,78 @@
       px(px0 + 4, py0 + 25, 12, 5, '#0f172a');
 
       const wx = px0 + 28, wy = py0 + 3;
-      px(wx, wy + 9, 14, 21, '#141016');
+      px(wx - 1, wy + 28, 16, 3, 'rgba(6, 9, 18, 0.22)');
+      px(wx, wy + 9, 14, 21, '#253042');
       px(wx + 1, wy + 10, 12, 19, '#e2e8f0');
       px(wx + 1, wy + 10, 12, 2, '#ffffff');
       px(wx + 4, wy + 15, 2, 3, '#ef4444');
       px(wx + 8, wy + 15, 2, 3, '#3b82f6');
       px(wx + 3, wy + 19, 8, 4, '#475569');
-      px(wx + 2, wy, 10, 10, '#141016');
+      px(wx + 2, wy, 10, 10, '#1e3a5f');
       px(wx + 3, wy + 1, 8, 8, '#38bdf8');
       px(wx + 4, wy + 2, 2, 5, '#bae6fd');
 
       const kx = px0 + 46, ky = py0 + 12;
-      px(kx, ky, 48, 21, '#141016');
+      px(kx - 1, ky + 19, 50, 4, 'rgba(6, 9, 18, 0.24)');
+      px(kx, ky, 48, 21, '#3b2516');
       px(kx + 1, ky + 1, 46, 6, '#f8fafc');
+      px(kx + 1, ky + 6, 46, 1, '#cbd5e1');
       px(kx + 1, ky + 7, 46, 13, '#b88456');
+      px(kx + 1, ky + 17, 46, 3, '#9c6b40');
       px(kx + 23, ky + 7, 1, 13, '#784f2b');
-      // Red Espresso Machine + Fruit Bowl on Counter
-      px(kx + 6, ky - 8, 10, 9, '#141016');
+      px(kx + 6, ky - 8, 10, 9, '#451a14');
       px(kx + 7, ky - 7, 8, 7, '#dc2626');
       px(kx + 8, ky - 6, 6, 2, '#fca5a5');
-      // Fruit/snack bowl
-      px(kx + 28, ky - 4, 10, 5, '#141016');
+      px(kx + 28, ky - 4, 10, 5, '#422814');
       px(kx + 29, ky - 2, 8, 2, '#fde047');
       px(kx + 30, ky - 4, 3, 2, '#ef4444');
       px(kx + 34, ky - 4, 3, 2, '#22c55e');
 
       const fx = kx + 51, fy = py0;
-      px(fx, fy, 19, 33, '#141016');
-      px(fx + 1, fy + 1, 17, 13, '#cbd5e1');
+      px(fx - 1, fy + 31, 21, 4, 'rgba(6, 9, 18, 0.24)');
+      px(fx, fy, 19, 33, '#253042');
+      px(fx + 1, fy + 1, 17, 13, '#d5dde8');
       px(fx + 1, fy + 15, 17, 17, '#94a3b8');
       px(fx + 15, fy + 5, 1, 6, '#334155');
       px(fx + 15, fy + 18, 1, 8, '#334155');
 
       if (this.imgs.BIN) bctx.drawImage(this.imgs.BIN, eastX + Math.round(3.1 * TILE), 35);
-      // Pantry Bistro Table + 2 Round Barstools
       const btX = eastX + Math.round(6.8 * TILE), btY = Math.round(5.9 * TILE);
+      px(btX + 1, btY + 26, 30, 5, 'rgba(6, 9, 18, 0.20)');
       if (this.imgs.SMALL_TABLE_FRONT) bctx.drawImage(this.imgs.SMALL_TABLE_FRONT, btX, btY);
       if (this.imgs.COFFEE) bctx.drawImage(this.imgs.COFFEE, btX + 8, btY + 13);
-      // Two cozy wooden/leather bistro stools flanking table
       const drawStool = (sx, sy) => {
-        px(sx, sy + 9, 9, 2, 'rgba(0,0,0,0.22)');
+        px(sx - 1, sy + 9, 11, 3, 'rgba(6, 9, 18, 0.22)');
         px(sx + 3, sy + 4, 3, 6, '#334155');
-        px(sx, sy, 9, 5, '#141018');
+        px(sx, sy, 9, 5, '#4a2512');
         px(sx + 1, sy + 1, 7, 3, '#ea580c');
       };
       drawStool(btX - 9, btY + 12);
       drawStool(btX + 32, btY + 12);
 
-      // 7. East Wing Bottom: Reading Lounge Bookshelf, Floor Lamp, Beanbag Poufs & Plants
-      // (Note: the 3 interactive wall masterpieces on `loungeWallY` are rendered dynamically in `renderFrame` with hover highlights!)
-      if (this.imgs.BOOKSHELF) bctx.drawImage(this.imgs.BOOKSHELF, eastX + Math.round(0.5 * TILE), loungeFloorY + 2);
+      // 7. East Wing Bottom: Reading Lounge Bookshelf, Brass Floor Lamp & Beanbag Poufs
+      if (this.imgs.BOOKSHELF) {
+        px(eastX + Math.round(0.5 * TILE) - 1, loungeFloorY + 16, 34, 4, 'rgba(6, 9, 18, 0.26)');
+        bctx.drawImage(this.imgs.BOOKSHELF, eastX + Math.round(0.5 * TILE), loungeFloorY + 2);
+      }
 
-      // Warm Brass Standing Reading Floor Lamp next to bookshelf
       const flX = eastX + Math.round(2.7 * TILE), flY = loungeFloorY + 2;
-      px(flX + 1, flY + 24, 6, 2, '#141018');
+      px(flX, flY + 24, 8, 3, 'rgba(6, 9, 18, 0.28)');
+      px(flX + 1, flY + 24, 6, 2, '#3b2814');
       px(flX + 3, flY + 6, 2, 18, '#ca8a04');
-      px(flX, flY, 8, 7, '#141018');
+      px(flX, flY, 8, 7, '#422c12');
       px(flX + 1, flY + 1, 6, 5, '#fef08a');
 
-      // Two Colorful Cozy Pixel Beanbag Poufs in lower-left Lounge
-      const drawPouf = (bx, by, main, hi) => {
-        px(bx, by + 9, 14, 3, 'rgba(0,0,0,0.28)');
-        px(bx, by, 14, 10, '#141018');
+      const drawPouf = (bx, by, outline, main, hi) => {
+        px(bx - 1, by + 8, 16, 4, 'rgba(6, 9, 18, 0.26)');
+        px(bx + 1, by, 12, 1, outline);
+        px(bx, by + 1, 14, 8, outline);
+        px(bx + 1, by + 9, 12, 1, outline);
         px(bx + 1, by + 1, 12, 8, main);
         px(bx + 3, by + 2, 8, 3, hi);
       };
-      drawPouf(eastX + Math.round(1.8 * TILE), Math.round(18.0 * TILE), '#0d9488', '#2dd4bf');
-      drawPouf(eastX + Math.round(3.0 * TILE), Math.round(18.6 * TILE), '#e11d48', '#fb7185');
+      drawPouf(eastX + Math.round(1.8 * TILE), Math.round(18.0 * TILE), '#114240', '#0d9488', '#2dd4bf');
+      drawPouf(eastX + Math.round(3.0 * TILE), Math.round(18.6 * TILE), '#4c1124', '#e11d48', '#fb7185');
 
       this.staticRoomCanvas = c;
     }
@@ -1633,11 +1679,13 @@
             prev.waypoints = wps;
             prev.celebTicks = isJustDone ? 24 : 0;
             prev.state = actor.task.state;
-          } else if (prev.waypoints.length === 0 && !actor.walkRange) {
-            const dist = Math.hypot(targetX - prev.x, targetY - prev.y);
-            if (dist > 6) {
+          } else if (!actor.walkRange) {
+            const lastDest = prev.waypoints.length > 0
+              ? prev.waypoints[prev.waypoints.length - 1]
+              : prev;
+            if (Math.hypot(targetX - lastDest.x, targetY - lastDest.y) > 4) {
               prev.waypoints = this.buildDoorwayPath(prev.x, prev.y, targetX, targetY);
-            } else {
+            } else if (prev.waypoints.length === 0) {
               prev.x = targetX;
               prev.y = targetY;
             }
@@ -1666,8 +1714,32 @@
         });
       });
 
-      working.forEach((t, idx) => {
-        const seat = this.studioSeats[idx];
+      // Sticky desk allocation: keep existing working tasks at their assigned desks (no musical chairs or mid-walk desk swaps!)
+      const workingIds = new Set(working.map((t) => t.id));
+      const claimedSeatIndices = new Set();
+      for (const [tid, sIdx] of this.taskSeatMap.entries()) {
+        if (!workingIds.has(tid) || sIdx < 0 || sIdx >= this.studioSeats.length || claimedSeatIndices.has(sIdx)) {
+          this.taskSeatMap.delete(tid);
+        } else {
+          claimedSeatIndices.add(sIdx);
+        }
+      }
+      working.forEach((t) => {
+        if (!this.taskSeatMap.has(t.id)) {
+          let freeIdx = 0;
+          while (claimedSeatIndices.has(freeIdx) && freeIdx < this.studioSeats.length) {
+            freeIdx++;
+          }
+          if (freeIdx < this.studioSeats.length) {
+            this.taskSeatMap.set(t.id, freeIdx);
+            claimedSeatIndices.add(freeIdx);
+          }
+        }
+      });
+
+      working.forEach((t) => {
+        const seatIdx = this.taskSeatMap.get(t.id);
+        const seat = seatIdx !== undefined ? this.studioSeats[seatIdx] : null;
         if (!seat) return;
         const rank = rankMap.get(t.id) || 0;
         const pose = t.pose || 'work';
@@ -1851,6 +1923,7 @@
     getTimeMode() { return this.timeMode; }
     setTimeMode(mode) {
       if (!['auto', 'day', 'dusk', 'night'].includes(mode)) return;
+      this._tmodeUserChanged = true;
       this.timeMode = mode;
       localStorage.setItem('orca-office-time-mode', this.timeMode);
       this.rebuildOverlayDom();
@@ -2038,91 +2111,192 @@
     }
 
     /**
-     * Authentic Modern Office Day / Dusk / Night Ceiling Zone Illumination
-     * (NO circular desk lamp spotlights — real overhead linear office lights + smart zone energy dimming!)
+     * HD-2D Atmospheric Lighting, Soft Radial Point-Light Blooms & Cinematic Vignette
      */
     renderLightingOverlay(ctx, period) {
       const px = (rx, ry, rw, rh, col) => {
         ctx.fillStyle = col;
         ctx.fillRect(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh));
       };
+      const drawRadialGlow = (cx, cy, r, innerCol, midCol = null) => {
+        if (r <= 1) return;
+        const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, r);
+        g.addColorStop(0, innerCol);
+        if (midCol) g.addColorStop(0.45, midCol);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(Math.max(0, cx - r), Math.max(0, cy - r), r * 2, r * 2);
+      };
+
       const scPx = Math.round(this.shiftCol * TILE);
       const eastX = Math.round(this.eastStartCol * TILE);
+      const isNight = period === 'night';
+      const isDusk = period === 'dusk';
 
+      // 1. Ambient Room Tone & Soft Gradient Window Light Shafts
+      ctx.save();
       if (period === 'day') {
-        // Crisp natural daylight window beams from the North Wall panoramic windows
-        ctx.save();
-        ctx.fillStyle = 'rgba(255, 253, 240, 0.055)';
         this.windows.forEach((win) => {
           if (win.w < 14) return;
+          const lg = ctx.createLinearGradient(win.x, 38, win.x + 20, 158);
+          lg.addColorStop(0, 'rgba(255, 251, 235, 0.11)');
+          lg.addColorStop(0.55, 'rgba(255, 251, 235, 0.045)');
+          lg.addColorStop(1, 'rgba(255, 251, 235, 0)');
+          ctx.fillStyle = lg;
           ctx.beginPath();
           ctx.moveTo(win.x, 38);
           ctx.lineTo(win.x + win.w, 38);
-          ctx.lineTo(win.x + win.w + 34, 155);
-          ctx.lineTo(win.x + 14, 155);
+          ctx.lineTo(win.x + win.w + 36, 158);
+          ctx.lineTo(win.x + 12, 158);
           ctx.closePath();
           ctx.fill();
         });
-        ctx.restore();
-        return;
-      }
-
-      if (period === 'dusk') {
-        ctx.save();
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.08)';
+      } else if (isDusk) {
+        // Warm golden-hour twilight wash + long sunset amber shafts
+        px(0, 0, this.worldW, this.worldH, 'rgba(22, 16, 36, 0.16)');
         this.windows.forEach((win) => {
           if (win.w < 14) return;
+          const lg = ctx.createLinearGradient(win.x, 38, win.x + 34, 195);
+          lg.addColorStop(0, 'rgba(251, 146, 60, 0.18)');
+          lg.addColorStop(0.5, 'rgba(249, 115, 22, 0.075)');
+          lg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = lg;
           ctx.beginPath();
           ctx.moveTo(win.x, 38);
           ctx.lineTo(win.x + win.w, 38);
-          ctx.lineTo(win.x + win.w + 54, 190);
-          ctx.lineTo(win.x + 22, 190);
+          ctx.lineTo(win.x + win.w + 56, 195);
+          ctx.lineTo(win.x + 18, 195);
           ctx.closePath();
           ctx.fill();
         });
-        ctx.fillStyle = 'rgba(28, 18, 34, 0.07)';
-        ctx.fillRect(0, 0, this.worldW, this.worldH);
-        ctx.restore();
-        return;
+      } else {
+        // Deep atmospheric HD-2D night mood + smart overhead island fixtures
+        px(0, 38, this.worldW, this.worldH - 38, 'rgba(8, 13, 26, 0.28)');
+
+        const activeClusters = new Set();
+        for (const stInfo of this.activeDesks.values()) {
+          if (stInfo?.active && stInfo.cluster !== undefined) {
+            activeClusters.add(stInfo.cluster);
+          }
+        }
+        const islandZones = [
+          { id: 0, x: 26 + scPx,  y: 66,  w: 112, h: 112, barY: 58 },
+          { id: 1, x: 180 + scPx, y: 66,  w: 112, h: 112, barY: 58 },
+          { id: 2, x: 26 + scPx,  y: 192, w: 112, h: 114, barY: 185 },
+          { id: 3, x: 180 + scPx, y: 192, w: 112, h: 114, barY: 185 }
+        ];
+        islandZones.forEach((z) => {
+          const isLit = activeClusters.has(z.id);
+          px(z.x + 18, z.barY, 76, 3, '#1e293b');
+          if (isLit) {
+            px(z.x + 20, z.barY + 1, 72, 2, '#f8fafc');
+            drawRadialGlow(
+              z.x + z.w / 2, z.y + z.h / 2 - 6, 78,
+              'rgba(248, 250, 252, 0.085)', 'rgba(226, 232, 240, 0.035)'
+            );
+          } else {
+            px(z.x + 20, z.barY + 1, 72, 1, '#64748b');
+          }
+        });
       }
 
-      // NIGHT MODE (`night`): Real Modern Office Smart Ceiling Zone Lighting!
-      // 1. Subtle evening cool-indoor ambient tone across the building (keeps entire office well-lit & clear!)
-      px(0, 38, this.worldW, this.worldH - 38, 'rgba(10, 16, 30, 0.14)');
+      // 2. Additive / Screen-Like Diegetic Warm Point-Light Radial Blooms (HD-2D Signature!)
+      ctx.globalCompositeOperation = 'screen';
+      const glowScale = isNight ? 1.08 : (isDusk ? 0.90 : 0.64);
 
-      // 2. Check which of the 4 Workstation Islands (A=0, B=1, C=2, D=3) have active engineers working
-      const activeClusters = new Set();
-      for (const stInfo of this.activeDesks.values()) {
-        if (stInfo?.active && stInfo.cluster !== undefined) {
-          activeClusters.add(stInfo.cluster);
-        }
+      // (a) Reading Lounge Brass Floor Lamp (warm campfire/cottage-like golden pool!)
+      const fl = this.decorProps.find((p) => p.id === 'floor_lamp');
+      if (fl && this.propState.lampMode !== 2) {
+        const isCoral = this.propState.lampMode === 1;
+        const a0 = (0.30 * glowScale).toFixed(3);
+        const a1 = (0.12 * glowScale).toFixed(3);
+        drawRadialGlow(
+          fl.x + 5, fl.y + 8, 62,
+          isCoral ? `rgba(251, 113, 133, ${a0})` : `rgba(253, 224, 71, ${a0})`,
+          isCoral ? `rgba(244, 63, 94, ${a1})` : `rgba(245, 158, 11, ${a1})`
+        );
       }
 
-      const islandZones = [
-        { id: 0, x: 26 + scPx,  y: 66,  w: 112, h: 112, barY: 58 },
-        { id: 1, x: 180 + scPx, y: 66,  w: 112, h: 112, barY: 58 },
-        { id: 2, x: 26 + scPx,  y: 192, w: 112, h: 114, barY: 185 },
-        { id: 3, x: 180 + scPx, y: 192, w: 112, h: 114, barY: 185 }
-      ];
-
-      islandZones.forEach((z) => {
-        const isLit = activeClusters.has(z.id);
-        // Sleek Suspended Linear LED Office Light Fixture (`现代条形吊灯`) above each 4-desk island!
-        px(z.x + 18, z.barY, 76, 3, '#1e293b');
-        if (isLit) {
-          // Crisp bright office white LED bar + clean wide rectangular office zone illumination
-          px(z.x + 20, z.barY + 1, 72, 2, '#f8fafc');
-          px(z.x - 4, z.y - 4, z.w + 8, z.h + 8, 'rgba(248, 250, 252, 0.055)');
-        } else {
-          // Smart-office eco-standby mode (~84% brightness — still clearly lit like a real office standby zone!)
-          px(z.x + 20, z.barY + 1, 72, 1, '#94a3b8');
-          px(z.x, z.y, z.w, z.h, 'rgba(8, 12, 24, 0.12)');
-        }
+      // (b) 3 Museum Gallery Wall Masterpieces — warm brass picture spotlights
+      this.stations.filter((s) => s.isPainting).forEach((pst) => {
+        drawRadialGlow(
+          pst.x + pst.w / 2, pst.y + pst.h / 2 - 2, 28,
+          `rgba(253, 224, 71, ${(0.18 * glowScale).toFixed(3)})`,
+          `rgba(245, 158, 11, ${(0.07 * glowScale).toFixed(3)})`
+        );
       });
 
-      // Warm cozy ceiling light wash in Pantry Café & Reading Lounge
-      px(eastX, 38, this.worldW - eastX, 102, 'rgba(254, 249, 195, 0.04)');
-      px(eastX, 174, this.worldW - eastX, this.worldH - 174, 'rgba(254, 243, 199, 0.035)');
+      // (c) West Wall Kairosoft Trophy Cabinet — warm golden showcase glow
+      drawRadialGlow(
+        14, Math.round(7.3 * TILE) + 14, 34,
+        `rgba(250, 204, 21, ${(0.18 * glowScale).toFixed(3)})`,
+        `rgba(217, 119, 6, ${(0.07 * glowScale).toFixed(3)})`
+      );
+
+      // (d) Pantry Café Espresso Counter & Glowing Beverage Vending Machine
+      drawRadialGlow(
+        eastX + 76, 22, 42,
+        `rgba(251, 191, 36, ${(0.16 * glowScale).toFixed(3)})`,
+        `rgba(245, 158, 11, ${(0.06 * glowScale).toFixed(3)})`
+      );
+      drawRadialGlow(
+        eastX + 18, 18, 28,
+        `rgba(125, 211, 252, ${(0.15 * glowScale).toFixed(3)})`
+      );
+
+      // (e) North Wall CRT Quota TV & Lounge Retro Arcade Neon Glow
+      const tvSt = this.stations.find((s) => s.id === 'quota_tv');
+      if (tvSt) {
+        drawRadialGlow(
+          tvSt.x + tvSt.w / 2, tvSt.y + tvSt.h / 2 + 4, 36,
+          `rgba(129, 140, 248, ${(0.15 * glowScale).toFixed(3)})`
+        );
+      }
+      const arcSt = this.stations.find((s) => s.id === 'arcade_cab');
+      if (arcSt) {
+        drawRadialGlow(
+          arcSt.x + arcSt.w / 2, arcSt.y + 14, 30,
+          `rgba(217, 70, 239, ${(0.17 * glowScale).toFixed(3)})`,
+          `rgba(56, 189, 248, ${(0.06 * glowScale).toFixed(3)})`
+        );
+      }
+
+      // (f) Seated Engineers' Open Laptop Screen Bounce Light (illuminates face, hands & oak desk!)
+      this.actors.forEach((actor, idx) => {
+        if (!this.isActorSeatedAtDesk(actor, idx)) return;
+        const stInfo = this.activeDesks.get(actor.seat.id);
+        if (!stInfo?.active) return;
+        const lx = actor.seat.deskX + 18;
+        const ly = actor.seat.deskY - 4;
+        const pCol = stInfo.phaseCol || '#38bdf8';
+        let rgb = '56, 189, 248';
+        if (pCol === '#fbbf24') rgb = '251, 191, 36';
+        else if (pCol === '#c084fc') rgb = '192, 132, 252';
+        else if (pCol === '#4ade80') rgb = '74, 222, 128';
+        else if (pCol === '#818cf8') rgb = '129, 140, 248';
+        drawRadialGlow(
+          lx, ly, 26,
+          `rgba(${rgb}, ${(0.20 * glowScale).toFixed(3)})`,
+          `rgba(${rgb}, ${(0.07 * glowScale).toFixed(3)})`
+        );
+      });
+
+      ctx.restore();
+
+      // 3. Soft Cinematic HD-2D Edge Vignette (gently frames corners & focuses eye on the studio!)
+      ctx.save();
+      const cx = this.worldW * 0.5;
+      const cy = this.worldH * 0.5;
+      const outerR = Math.hypot(cx, cy) * 1.04;
+      const innerR = outerR * 0.54;
+      const vigAlpha = isNight ? 0.48 : (isDusk ? 0.38 : 0.28);
+      const vg = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
+      vg.addColorStop(0, 'rgba(6, 10, 20, 0)');
+      vg.addColorStop(0.68, `rgba(6, 10, 20, ${(vigAlpha * 0.38).toFixed(3)})`);
+      vg.addColorStop(1, `rgba(4, 7, 15, ${vigAlpha})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, this.worldW, this.worldH);
+      ctx.restore();
     }
 
     renderFrame() {
@@ -2200,12 +2374,11 @@
         ? this.getTintedCanvas('CUSHIONED_CHAIR_FRONT', { h: 220, s: 16, b: -26, c: 12 })
         : null;
 
-      // Only show laptop & active chair on desks where an engineer is actually seated right now
+      // Only show laptop & active chair on desks where an engineer has physically arrived and is seated
       const seatedSeatIds = new Set();
       this.actors.forEach((actor, idx) => {
-        if (actor.task.state === 'working' && actor.seat) {
-          const pos = this.getActorPixelPos(actor, idx);
-          if (!pos.walking) seatedSeatIds.add(actor.seat.id);
+        if (this.isActorSeatedAtDesk(actor, idx)) {
+          seatedSeatIds.add(actor.seat.id);
         }
       });
 
@@ -2575,9 +2748,9 @@
         ctx.fillRect(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh));
       };
 
-      // Warm Kairosoft Teak & Brass Trophy Showcase Credenza
-      px(wx0, wy0 + 36, 20, 3, 'rgba(0,0,0,0.32)');
-      px(wx0, wy0 - 1, 20, 38, hovered ? '#fde047' : '#141018');
+      // Warm Kairosoft Teak & Brass Trophy Showcase Credenza (Colored mahogany outline & soft AO)
+      px(wx0 - 1, wy0 + 35, 22, 4, 'rgba(6, 9, 18, 0.28)');
+      px(wx0, wy0 - 1, 20, 38, hovered ? '#fde047' : '#2e1a10');
       px(wx0 + 1, wy0, 18, 6, '#eab308');
       px(wx0 + 1, wy0 + 1, 18, 4, '#d97706');
       px(wx0 + 1, wy0 + 6, 18, 30, '#5c3a21');
@@ -2890,7 +3063,7 @@
         }
         el.style.display = 'inline-flex';
 
-        const atDesk = t.state === 'working' && !pos.walking && actor.seat;
+        const atDesk = this.isActorSeatedAtDesk(actor, idx);
         const anchorX = atDesk ? (actor.seat.deskX + 19) : (pos.x + 8);
         const anchorY = atDesk ? (actor.seat.deskY + 21) : (pos.y + 33);
         let pctX = (anchorX / this.worldW) * 100;
@@ -3058,15 +3231,12 @@
         }
       }
 
-      // 2. Persistent Floor Lamp Shade Mode (0: Warm Gold, 1: Rose Coral, 2: Off)
+      // 2. Persistent Floor Lamp Shade Mode (0: Warm Gold, 1: Rose Coral, 2: Off — radial light pool rendered in HD-2D lighting pass)
       const fl = this.decorProps.find((p) => p.id === 'floor_lamp');
       if (fl) {
         const lm = this.propState.lampMode;
         const shadeCol = lm === 0 ? '#fef08a' : (lm === 1 ? '#fda4af' : '#64748b');
         px(fl.x + 2, fl.y + 3, 6, 5, shadeCol);
-        if (lm !== 2) {
-          px(fl.x - 4, fl.y + 8, 18, 18, lm === 0 ? 'rgba(254, 240, 138, 0.14)' : 'rgba(244, 114, 182, 0.14)');
-        }
       }
 
       // 3. Printer Scanner Beam & Ejecting A4 Sheet
@@ -3188,6 +3358,15 @@
       return null;
     }
 
+    isActorSeatedAtDesk(actor, idx) {
+      if (!actor || actor.task.state !== 'working' || !actor.seat) return false;
+      const pos = this.getActorPixelPos(actor, idx);
+      if (pos.walking) return false;
+      const seatX = actor.seat.col * TILE;
+      const seatY = (actor.seat.row - 1) * TILE;
+      return Math.hypot(pos.x - seatX, pos.y - seatY) <= 4;
+    }
+
     hitTestActor(mx, my) {
       let best = null, bestDist = 22;
       this.actors.forEach((actor, idx) => {
@@ -3197,8 +3376,9 @@
       });
       if (best) return best;
       // Also match hovering/clicking anywhere on an occupied workstation desk!
-      for (const actor of this.actors) {
-        if (actor.task.state === 'working' && actor.seat) {
+      for (let i = 0; i < this.actors.length; i++) {
+        const actor = this.actors[i];
+        if (this.isActorSeatedAtDesk(actor, i)) {
           const dx = actor.seat.deskX, dy = actor.seat.deskY;
           if (mx >= dx - 2 && mx <= dx + 42 && my >= dy - 12 && my <= dy + 20) {
             return actor;
@@ -3321,6 +3501,11 @@
         const hovered = this.hoveredPlantId === pl.id;
 
         add(pl.zY, () => {
+          // Soft elliptical ambient occlusion shadow grounding floor-standing plant pots
+          if (pl.anchor !== 'top' && pl.id !== 'plant_center') {
+            px(pl.x + 1, pl.y + pl.h - 3, pl.w - 2, 4, 'rgba(6, 9, 18, 0.22)');
+            px(pl.x + 3, pl.y + pl.h - 2, Math.max(4, pl.w - 6), 3, 'rgba(6, 9, 18, 0.34)');
+          }
           if (!sway) {
             if (hovered) {
               ctx.save();
