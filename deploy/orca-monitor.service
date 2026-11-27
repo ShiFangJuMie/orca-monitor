@@ -1,0 +1,18 @@
+[Unit]
+Description=Orca Pixel Studio — Read-Only Task & Rate-Limit Monitor
+After=network.target
+
+[Service]
+Type=simple
+# Replace <YOUR_USER> and /opt/orca-monitor with your actual user and clone path
+User=<YOUR_USER>
+WorkingDirectory=/opt/orca-monitor
+Environment="ORCA_MONITOR_HOST=0.0.0.0"
+Environment="ORCA_MONITOR_PORT=8742"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=/usr/bin/env python3 /opt/orca-monitor/server.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+{
+  "maxConcurrentPerEngine": 5,
+  "refreshIntervalSec": 5,
+  "showDone": true,
+  "doneLimit": 12,
+  "showUnavailableQuotas": false
+}

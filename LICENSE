@@ -1,0 +1,39 @@
+MIT License
+
+Copyright (c) 2026 ShiFangJuMie
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Third-Party Pixel Art Assets & Homage Notice
+-------------------------------------------------------------------------------
+
+1. Base Office Furniture, Wardrobe Layers & Pet Sprites (`static/assets/` & `static/sprites-bundle.js`):
+   - Sourced from Pixel Agents (https://github.com/pixel-agents-hq/pixel-agents),
+     Copyright (c) 2026 Pablo De Lucca, licensed under the MIT License.
+   - Base top-down character proportions from MetroCity Free Top-Down Character Pack
+     by JIK-A-4 (https://jik-a-4.itch.io/metrocity-free-topdown-character-pack).
+
+2. Retro Pixel Homage Sprites:
+   - Procedural 16x24 pixel tribute sprites and studio mechanics in `static/heroes.js`
+     are original low-resolution fan homages inspired by classic 8-bit/16-bit games
+     and simulation studio classics. All third-party character inspirations and
+     trademarks belong to their respective owners. This project is an independent
+     open-source community tool and is not affiliated with or endorsed by any game
+     publisher.

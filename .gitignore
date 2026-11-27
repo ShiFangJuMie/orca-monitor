@@ -1,0 +1,25 @@
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# Runtime local state & logs (never commit personal settings or logs)
+settings.json
+settings.json.tmp
+logs/
+*.log
+
+# OS & Editor metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.idea/
+.vscode/
+*.swp
+*.swo
+.env
+.env.*

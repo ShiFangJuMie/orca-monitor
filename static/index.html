@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Orca Pixel Studio · 16-Bit 研发中心</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              'Inter', '-apple-system', 'BlinkMacSystemFont',
+              'PingFang SC', 'PingFang TC', 'Hiragino Sans GB', 'Hiragino Kaku Gothic ProN',
+              'Yu Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Microsoft YaHei', 'sans-serif'
+            ],
+            mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #121824;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+    }
+    .pulse-ring { animation: pulseRing 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.22); }
+    }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+    :root {
+      --px-panel: rgba(24, 27, 44, 0.96);
+      --px-panel-solid: #181b2c;
+      --px-header: #252945;
+      --px-border: #636b9c;
+      --px-border-dark: #2c3152;
+      --px-shadow: #06070d;
+    }
+
+    .game-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    .game-stage-transform {
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas#office-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .office-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* Clickable In-Scene Station Nameplates */
+    .station-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', 'PingFang SC', sans-serif;
+      color: #f1f5f9;
+      background: rgba(15, 19, 32, 0.92);
+      border: 1.5px solid #5a6394;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 2px 2px 0 #06070d;
+      white-space: nowrap;
+      z-index: 8;
+      transition: transform 0.08s ease, border-color 0.1s ease, background 0.1s ease;
+    }
+    .station-tag:hover {
+      background: #2b3154;
+      border-color: #fde047;
+      color: #ffffff;
+      transform: translate(-50%, -56%);
+      z-index: 20;
+    }
+    .station-tag.warn { border-color: #f59e0b; color: #fef08a; }
+    .station-tag.danger {
+      background: #7f1d1d;
+      border-color: #fbbf24;
+      color: #fef08a;
+      animation: pulseTag 1.1s ease-in-out infinite;
+    }
+    @keyframes pulseTag {
+      0%, 100% { box-shadow: 0 0 0 1px #ef4444, 2px 2px 0 #06070d; }
+      50% { box-shadow: 0 0 8px rgba(239,68,68,0.65), 2px 2px 0 #06070d; }
+    }
+
+    .pod-sign {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 1.5px 7px;
+      background: rgba(13, 16, 26, 0.86);
+      border: 1.5px solid #4e5478;
+      box-shadow: 2px 2px 0 #07080f;
+      white-space: nowrap;
+    }
+    .empty-office-banner {
+      position: absolute;
+      left: 34%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      padding: 8px 16px;
+      background: var(--px-panel-solid);
+      border: 2px solid var(--px-border);
+      box-shadow: 4px 4px 0 var(--px-shadow);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Beveled 16-Bit RPG Windows & Buttons */
+    .pixel-window {
+      background: var(--px-panel-solid);
+      border: 3px solid var(--px-border);
+      box-shadow: inset 0 0 0 2px var(--px-border-dark), inset 0 3px 0 rgba(255,255,255,0.08), 6px 6px 0 var(--px-shadow);
+      color: #f1f5f9;
+    }
+    .pixel-window-header {
+      background: var(--px-header);
+      border-bottom: 2px solid var(--px-border);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pixel-plaque {
+      background: var(--px-panel);
+      border: 2px solid var(--px-border);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 4px 4px 0 var(--px-shadow);
+    }
+    .pixel-inset {
+      background: rgba(9, 11, 19, 0.78);
+      border: 1.5px solid #353b5c;
+      box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.65);
+    }
+    .pixel-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e6e8f5;
+      background: #2b2f4a;
+      border: 2px solid #575f8c;
+      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.14), 2px 2px 0 var(--px-shadow);
+      cursor: pointer;
+      transition: background 0.08s ease;
+      white-space: nowrap;
+    }
+    .pixel-btn:hover {
+      background: #383d61;
+      border-color: #8b95cc;
+      color: #ffffff;
+    }
+    .pixel-btn:active, .pixel-btn.active {
+      background: #4838a8;
+      border-color: #a59cff;
+      color: #ffffff;
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--px-shadow);
+    }
+
+    .pip-row { display: inline-flex; gap: 2px; }
+    .pip {
+      width: 8px;
+      height: 11px;
+      border: 1px solid rgba(0,0,0,0.85);
+      background: #141726;
+    }
+    .hp-track {
+      position: relative;
+      width: 100%;
+      height: 10px;
+      background: #0b0d16;
+      border: 1.5px solid #3c4369;
+      overflow: hidden;
+    }
+    .hp-track::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent 7px,
+        rgba(0, 0, 0, 0.45) 7px,
+        rgba(0, 0, 0, 0.45) 8px
+      );
+      pointer-events: none;
+    }
+    .hp-fill { height: 100%; transition: width 0.25s ease; }
+
+    /* Speech & Pet Reaction Bubbles */
+    .npc-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2.5px 6px;
+      background: rgba(17, 20, 33, 0.93);
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      border: 1.5px solid #4d557a;
+      box-shadow: 2px 2px 0 #07080f;
+      z-index: 6;
+    }
+    .npc-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      transform: translateX(-50%);
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid #4d557a;
+    }
+    .npc-bubble:hover {
+      z-index: 35;
+      border-color: #fde047;
+      transform: translate(-50%, -106%);
+    }
+    .npc-bubble.selected {
+      z-index: 30;
+      border-color: #ffffff;
+      background: #232946;
+      box-shadow: 0 0 0 1px #818cf8, 3px 3px 0 #07080f;
+    }
+    .npc-bubble.selected::after { border-top-color: #ffffff; }
+    .npc-bubble.waiting-urgent {
+      background: #9a3412;
+      border-color: #fbbf24;
+      color: #fef3c7;
+      animation: bobUrgent 1.1s ease-in-out infinite;
+      z-index: 26;
+    }
+    .npc-bubble.waiting-urgent::after { border-top-color: #fbbf24; }
+    .npc-bubble.celeb-1up {
+      background: #713f12;
+      border-color: #fde047;
+      color: #fef9c3;
+      animation: bobUrgent 0.7s ease-in-out infinite;
+      z-index: 32;
+    }
+    .npc-bubble.celeb-1up::after { border-top-color: #fde047; }
+    .npc-bubble.pet-bubble {
+      background: #4c1d95;
+      border-color: #f472b6;
+      color: #fdf2f8;
+      pointer-events: none;
+      animation: bobUrgent 0.8s ease-in-out infinite;
+      z-index: 28;
+    }
+    .npc-bubble.pet-bubble::after { border-top-color: #f472b6; }
+    .npc-bubble.prop-bubble {
+      background: rgba(15, 23, 42, 0.95);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+      pointer-events: none;
+      animation: bobUrgent 0.9s ease-in-out infinite;
+      z-index: 29;
+    }
+    .npc-bubble.prop-bubble::after { border-top-color: #38bdf8; }
+    .npc-bubble.prop-bubble.align-left {
+      animation: bobUrgentLeft 0.9s ease-in-out infinite;
+    }
+    .npc-bubble.prop-bubble.align-left::after { left: 14%; }
+    .npc-bubble.prop-bubble.align-right {
+      animation: bobUrgentRight 0.9s ease-in-out infinite;
+    }
+    .npc-bubble.prop-bubble.align-right::after { left: 86%; }
+    @keyframes bobUrgentLeft {
+      0%, 100% { transform: translate(-12%, -100%); }
+      50% { transform: translate(-12%, -116%); }
+    }
+    @keyframes bobUrgentRight {
+      0%, 100% { transform: translate(-88%, -100%); }
+      50% { transform: translate(-88%, -116%); }
+    }
+    .npc-bubble.morino-bubble {
+      background: #fef3c7;
+      border: 2px solid #9a3412;
+      color: #78350f;
+      pointer-events: none;
+      animation: bobUrgent 0.85s ease-in-out infinite;
+      z-index: 31;
+      box-shadow: 2px 2px 0 #07080f;
+    }
+    .npc-bubble.morino-bubble::after { border-top-color: #9a3412; }
+    .npc-bubble.below-desk {
+      pointer-events: none;
+      transform: translate(-50%, 0);
+      z-index: 34;
+    }
+    .npc-bubble.below-desk::after {
+      bottom: auto;
+      top: -5px;
+      border-top: none;
+      border-bottom: 5px solid #ffffff;
+    }
+    .npc-bubble.below-desk.waiting-urgent {
+      animation: none;
+    }
+    .npc-bubble.below-desk.waiting-urgent::after {
+      border-bottom-color: #fbbf24;
+    }
+    .npc-bubble.has-phase {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+      padding: 2.5px 6px 3px 6px;
+    }
+    .b-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .b-phase-track {
+      display: block;
+      width: 100%;
+      height: 3px;
+      background: #080a12;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+    }
+    .b-phase-fill {
+      display: block;
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+    .kairo-toast-card {
+      background: #fef9c3;
+      color: #1e293b;
+      border: 3px solid #9a6238;
+      box-shadow: inset 0 0 0 2px #fde047, 5px 5px 0 #06070d;
+    }
+
+    @keyframes bobUrgent {
+      0%, 100% { transform: translate(-50%, -100%); }
+      50% { transform: translate(-50%, -116%); }
+    }
+    .b-dot { width: 6px; height: 6px; flex-shrink: 0; box-shadow: 0 0 0 1px #000; }
+    .b-name { color: #ffffff; }
+    .b-sep { color: #64748b; }
+    .b-act { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #cbd5e1; }
+    .npc-bubble.waiting-urgent .b-act, .npc-bubble.celeb-1up .b-act { color: #fde68a; font-weight: 700; }
+
+    /* Stardew-Style Bottom Character Hotbar */
+    .game-hotbar {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      max-width: calc(100vw - 20px);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 7px;
+      background: rgba(20, 23, 38, 0.95);
+      border: 2px solid #575f8c;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.09), 0 6px 20px rgba(0,0,0,0.65), 3px 3px 0 #06070d;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .game-hotbar::-webkit-scrollbar { display: none; }
+    .hotbar-filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px;
+      padding-right: 6px;
+      margin-right: 2px;
+      border-right: 2px solid #353b5c;
+      flex-shrink: 0;
+    }
+    .hotbar-filter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 2px 5px;
+      font-size: 9.5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: #94a3b8;
+      background: #121524;
+      border: 1.5px solid #343a5c;
+      cursor: pointer;
+    }
+    .hotbar-filter-btn:hover { color: #ffffff; border-color: #818cf8; }
+    .hotbar-filter-btn.active { color: #ffffff; background: #3e328f; border-color: #a59cff; }
+    .hotbar-slot {
+      position: relative;
+      width: 48px;
+      height: 56px;
+      background: #141726;
+      border: 2px solid #3d4366;
+      box-shadow: inset 1px 1px 0 rgba(0,0,0,0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 0 0 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+    .hotbar-slot:hover { border-color: #fde047; transform: translateY(-2px); }
+    .hotbar-slot.active {
+      border-color: #ffffff;
+      background: #252b4a;
+      box-shadow: 0 0 0 2px #6366f1;
+      transform: translateY(-3px);
+    }
+    .hotbar-slot.waiting { border-color: #f59e0b; background: #332015; }
+    .hotbar-slot canvas { width: 26px; height: 33px; image-rendering: pixelated; flex-shrink: 0; }
+    .slot-gem {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 6px;
+      height: 6px;
+      box-shadow: 0 0 0 1px #000;
+    }
+    .slot-gem.pulse { animation: pulseRing 1.2s infinite; }
+    .slot-repo {
+      display: block;
+      flex-shrink: 0;
+      width: 100%;
+      height: 16px;
+      padding: 0 2px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(8, 10, 18, 0.92);
+      border-top: 2px solid #6366f1;
+      text-align: center;
+      line-height: 14px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .modal-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .modal-scroll::-webkit-scrollbar-track { background: #0e111d; }
+    .modal-scroll::-webkit-scrollbar-thumb { background: #464e78; border: 1px solid #181b2c; }
+  </style>
+</head>
+<body>
+  <div id="copy-toast" class="hidden fixed bottom-20 right-5 z-[70] px-3.5 py-2 bg-[#181b2c] text-white text-xs font-bold border-2 border-[#818cf8] shadow-[4px_4px_0_#06070d]"></div>
+
+  <!-- KAIROSOFT-STYLE COMPLETION "HALL OF FAME!" REVIEW BANNER -->
+  <div id="kairo-review-toast" class="hidden fixed top-12 right-4 z-[65] w-[348px] max-w-[calc(100vw-24px)] kairo-toast-card overflow-hidden cursor-pointer select-none" onclick="this.classList.add('hidden')" title="点击收起捷报" data-i18n-title="krt_dismiss_tip">
+    <div class="px-3 py-1.5 bg-[#2563eb] border-b-2 border-[#9a6238] flex items-center justify-between text-white">
+      <span class="text-xs font-bold tracking-wide truncate" data-i18n="krt_header">🏅 《周刊 Orca 通信》殿堂级交付捷报！</span>
+      <span class="text-[10px] font-mono opacity-85 ml-2 shrink-0">✕</span>
+    </div>
+    <div class="p-3 space-y-1.5 text-xs">
+      <div class="font-bold text-[#7c2d12] truncate" id="krt-repo"></div>
+      <div class="text-[11px] text-slate-700 line-clamp-2 font-medium" id="krt-title"></div>
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-amber-400/70 font-mono text-[10.5px]">
+        <span class="text-slate-600 whitespace-nowrap" id="krt-meta"></span>
+        <span class="font-bold text-[#b45309] whitespace-nowrap" id="krt-score"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       100% EDGE-TO-EDGE FULLSCREEN PIXEL STUDIO
+       ========================================================================== -->
+  <div id="office-screen" class="game-screen">
+    <div id="game-viewport" class="w-full h-full relative overflow-hidden">
+      <div id="game-stage-transform" class="game-stage-transform">
+        <canvas id="office-canvas" width="528" height="349"></canvas>
+        <div id="office-overlay" class="office-overlay"></div>
+      </div>
+    </div>
+
+    <!-- POP-UP RPG CHARACTER DIALOG -->
+    <aside id="rpg-dialog" class="hidden fixed right-3 bottom-[86px] z-40 w-[340px] sm:w-[375px] max-w-[calc(100vw-24px)] pixel-plaque text-slate-100 overflow-hidden">
+      <div class="flex items-center justify-between px-3 py-2 bg-[#252945] border-b-2 border-[#636b9c]">
+        <span id="rpg-dialog-header-title" class="text-xs font-bold tracking-wide text-indigo-200 truncate" data-i18n="dlg_header_default">角色情报</span>
+        <button onclick="window.orcaPixelStudio?.closeDialog()" title="关闭 [ESC]" data-i18n-title="close_esc" class="pixel-btn !px-2 !py-0 text-[10px]">✕</button>
+      </div>
+      <div class="p-3 max-h-[68vh] overflow-y-auto modal-scroll">
+        <div class="flex items-start gap-3 mb-2.5 pb-2.5 border-b border-[#383d5c]">
+          <div class="w-14 h-20 pixel-inset flex items-center justify-center shrink-0">
+            <canvas id="office-portrait" width="16" height="28" style="width:42px;height:74px;image-rendering:pixelated;"></canvas>
+          </div>
+          <div class="text-[11px] text-slate-300 leading-relaxed pt-1">
+            <div class="font-mono text-[10px] text-amber-300 mb-0.5" data-i18n="dlg_selected_tag">▶ 选中会话干员</div>
+            <span data-i18n="dlg_hint">点击地面空白处或按 ESC 收起窗口。去休息区点击猫狗还有互动反馈！</span>
+          </div>
+        </div>
+        <div id="rpg-dialog-body"></div>
+      </div>
+    </aside>
+
+    <!-- BOTTOM-CENTER CHARACTER HOTBAR -->
+    <div id="game-hotbar" class="game-hotbar"></div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 1: 📺 5H / 周限额与并发监控终端
+       ========================================================================== -->
+  <div id="quota-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="if(event.target===this) closeQuotaModal()">
+    <div class="pixel-window w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="pixel-window-header">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 bg-indigo-600 text-white font-mono text-[10px] font-bold border border-indigo-300/40 shrink-0">TV-01</span>
+          <span class="font-bold text-xs sm:text-sm tracking-wide truncate" data-i18n="qm_title">📺 账号 5H / 周限额与并发监控终端</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="quota-updated-at" class="hidden sm:inline text-[10.5px] font-mono text-slate-400 mr-1"></span>
+          <button type="button" onclick="fetchStatus(true)" class="pixel-btn !py-0.5 text-[10.5px]" data-i18n="btn_refresh">🔄 刷新</button>
+          <button type="button" onclick="closeQuotaModal()" class="pixel-btn !px-2 !py-0.5 text-[10.5px]">✕</button>
+        </div>
+      </div>
+
+      <div class="p-4 space-y-4 overflow-y-auto modal-scroll text-xs">
+        <div id="quota-modal-alerts" class="hidden space-y-1.5"></div>
+
+        <div class="pixel-inset p-3 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#2e3454] pb-2">
+            <span class="font-bold text-slate-200" data-i18n="qm_concurrency_title">⚡ 引擎实时并发水位（防 429 保护）</span>
+            <div class="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+              <span class="text-amber-300"><span data-i18n="qm_stat_wait">🔔 待响应:</span> <strong id="qm-wait">0</strong></span>
+              <span class="text-sky-300"><span data-i18n="qm_stat_work">⚡ 运行中:</span> <strong id="qm-work">0</strong></span>
+              <span class="text-emerald-300"><span data-i18n="qm_stat_done">✓ 已完成:</span> <strong id="qm-done">0</strong></span>
+            </div>
+          </div>
+          <div id="qm-concurrency-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="font-bold text-slate-200" data-i18n="qm_quotas_title">📊 账号 5H 窗口 / 周限额与重置倒计时</span>
+            <span id="qm-host-tag" class="text-[10.5px] font-mono text-slate-400"></span>
+          </div>
+          <div id="qm-quotas-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 2: 📋 工作室任务作战看板
+       ========================================================================== -->
+  <div id="kanban-modal" class="hidden fixed inset-0 z-50 bg-black/72 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeKanbanModal()">
+    <div class="pixel-window w-full max-w-6xl h-[86vh] flex flex-col overflow-hidden">
+      <div class="pixel-window-header">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 bg-amber-600 text-white font-mono text-[10px] font-bold border border-amber-300/40 shrink-0">BOARD</span>
+          <span class="font-bold text-xs sm:text-sm tracking-wide truncate" data-i18n="kb_title">📋 工作室任务作战看板</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="fetchStatus(true)" class="pixel-btn !py-0.5 text-[10.5px]" data-i18n="btn_refresh">🔄 刷新</button>
+          <button type="button" onclick="closeKanbanModal()" class="pixel-btn !px-2 !py-0.5 text-[10.5px]">✕</button>
+        </div>
+      </div>
+
+      <div class="px-4 py-2.5 bg-[#1d2136] border-b-2 border-[#353b5c] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button data-engine="all" onclick="setEngineFilter('all')" class="kb-filter pixel-btn !py-0.5" data-i18n="kb_filter_all">全部</button>
+          <button data-engine="antigravity" onclick="setEngineFilter('antigravity')" class="kb-filter pixel-btn !py-0.5"><span class="w-2 h-2 bg-purple-500 inline-block"></span>AGY</button>
+          <button data-engine="claude" onclick="setEngineFilter('claude')" class="kb-filter pixel-btn !py-0.5"><span class="w-2 h-2 bg-orange-500 inline-block"></span>CC</button>
+          <button data-engine="codex" onclick="setEngineFilter('codex')" class="kb-filter pixel-btn !py-0.5"><span class="w-2 h-2 bg-emerald-500 inline-block"></span>CDX</button>
+          <button data-engine="gemini" onclick="setEngineFilter('gemini')" class="kb-filter pixel-btn !py-0.5"><span class="w-2 h-2 bg-sky-500 inline-block"></span>GEM</button>
+          <input id="search-input" type="text" placeholder="搜索仓库 / 分支 / 任务标题..." data-i18n-placeholder="kb_search_ph" oninput="renderViews()"
+            class="ml-1 px-2.5 py-1 text-xs pixel-inset text-white placeholder-slate-500 w-48 sm:w-56 focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 pixel-inset cursor-pointer">
+            <input id="quick-show-done" type="checkbox" onchange="quickToggleDone(this.checked)" class="accent-indigo-500" />
+            <span data-i18n="kb_show_done">展示已完成</span>
+          </label>
+          <div id="done-limit-wrap" class="inline-flex items-center gap-1 px-2 py-1 pixel-inset">
+            <span class="text-slate-400 text-[11px]" data-i18n="kb_recent">最近</span>
+            <select id="quick-done-limit" onchange="quickChangeDoneLimit(Number(this.value))" class="bg-transparent font-mono text-white focus:outline-none">
+              <option value="5" class="bg-[#181b2c]">5条</option>
+              <option value="12" class="bg-[#181b2c]">12条</option>
+              <option value="25" class="bg-[#181b2c]">25条</option>
+              <option value="50" class="bg-[#181b2c]">50条</option>
+              <option value="0" class="bg-[#181b2c]">全部</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-3.5 flex-1 min-h-0 overflow-y-auto md:overflow-hidden modal-scroll">
+        <div class="pixel-inset flex flex-col min-h-[220px] md:min-h-0 overflow-hidden border-amber-500/40">
+          <div class="px-3 py-2 bg-amber-950/50 border-b border-amber-500/30 flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-200 truncate" data-i18n="kb_col_wait">🔔 等待输入 / 审批</span>
+            <span id="col-count-waiting" class="px-1.5 py-0.5 text-[10.5px] font-mono font-bold bg-amber-500/25 text-amber-200 border border-amber-400/40 shrink-0">0</span>
+          </div>
+          <div id="col-waiting" class="p-2.5 space-y-2.5 flex-1 overflow-y-auto modal-scroll"></div>
+        </div>
+
+        <div class="pixel-inset flex flex-col min-h-[220px] md:min-h-0 overflow-hidden border-indigo-500/40">
+          <div class="px-3 py-2 bg-indigo-950/50 border-b border-indigo-500/30 flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-200 truncate" data-i18n="kb_col_work">⚡ 正在运行</span>
+            <span id="col-count-working" class="px-1.5 py-0.5 text-[10.5px] font-mono font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 shrink-0">0</span>
+          </div>
+          <div id="col-working" class="p-2.5 space-y-2.5 flex-1 overflow-y-auto modal-scroll"></div>
+        </div>
+
+        <div class="pixel-inset flex flex-col min-h-[220px] md:min-h-0 overflow-hidden border-emerald-500/30">
+          <div class="px-3 py-2 bg-emerald-950/40 border-b border-emerald-500/25 flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-200 truncate" data-i18n="kb_col_done">✓ 已完成</span>
+            <span id="col-count-done" class="px-1.5 py-0.5 text-[10.5px] font-mono font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 shrink-0">0</span>
+          </div>
+          <div id="col-done" class="p-2.5 space-y-2.5 flex-1 overflow-y-auto modal-scroll"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 3: 🕹️ 英雄街机图鉴 · 仓库本命角色钦点 & 动作彩蛋演示
+       ========================================================================== -->
+  <div id="arcade-modal" class="hidden fixed inset-0 z-50 bg-black/72 flex items-center justify-center p-4" onclick="if(event.target===this) closeArcadeModal()">
+    <div class="pixel-window w-full max-w-3xl max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="pixel-window-header">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 bg-fuchsia-700 text-white font-mono text-[10px] font-bold border border-fuchsia-300/40 shrink-0">1UP</span>
+          <span class="font-bold text-xs sm:text-sm tracking-wide truncate" data-i18n="arc_title">🕹️ 全明星英雄图鉴 · 仓库本命角色钦点</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="arcade-demo-btn" type="button" onclick="triggerArcadeDemo()" class="hidden pixel-btn !py-0.5 !bg-amber-700 !border-amber-400 text-[10.5px]" data-i18n="arc_demo_btn">🎬 演示走动与★1UP金币</button>
+          <button type="button" onclick="closeArcadeModal()" class="pixel-btn !px-2 !py-0.5 text-[10.5px]">✕</button>
+        </div>
+      </div>
+
+      <div class="p-4 space-y-3.5 overflow-y-auto modal-scroll text-xs">
+        <div class="pixel-inset p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="font-bold text-amber-300" data-i18n="arc_pin_title">📌 为指定仓库固定钦点本命角色</div>
+            <div class="text-[11px] text-slate-400" data-i18n="arc_pin_desc">选中仓库后点击下方任意英雄即可绑定（该仓库会话将优先召唤你的本命角色登场）。</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-300 font-semibold" data-i18n="arc_target_repo">目标仓库:</span>
+            <select id="arcade-repo-select" onchange="renderArcadeHeroGrid()" class="px-2.5 py-1.5 pixel-inset font-mono text-white bg-[#141726] focus:outline-none"></select>
+            <button type="button" onclick="clearCurrentRepoPin()" class="pixel-btn !py-1" data-i18n="arc_btn_random">恢复随机</button>
+          </div>
+        </div>
+
+        <div id="arcade-pins-summary" class="hidden text-[11px] text-slate-300 flex flex-wrap items-center gap-1.5"></div>
+
+        <div id="arcade-hero-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 3B: 🖼️ 工作室艺术画廊 · 馆藏像素名画鉴赏 (Triggered by Clicking Wall Paintings!)
+       ========================================================================== -->
+  <div id="gallery-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onclick="if(event.target===this) closeGalleryModal()">
+    <div class="pixel-window w-full max-w-2xl flex flex-col overflow-hidden">
+      <div class="pixel-window-header">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="gal-badge" class="px-1.5 py-0.5 bg-amber-600 text-white font-mono text-[10px] font-bold border border-amber-300/50 shrink-0">ART</span>
+          <span id="gal-header-title" class="font-bold text-xs sm:text-sm tracking-wide truncate" data-i18n="gal_header">🖼️ 工作室艺术画廊 · 馆藏名画鉴赏</span>
+        </div>
+        <button type="button" onclick="closeGalleryModal()" class="pixel-btn !px-2 !py-0.5 text-[10.5px]">✕</button>
+      </div>
+
+      <div class="p-5 bg-[#121524] flex flex-col items-center gap-4">
+        <!-- Ornate Museum Double-Beveled Gilded Picture Frame -->
+        <div class="p-2.5 bg-gradient-to-b from-[#fde047] via-[#ca8a04] to-[#854d0e] border-2 border-[#fef08a] shadow-[0_12px_32px_rgba(0,0,0,0.85),4px_4px_0_#06070d] w-full max-w-[540px]">
+          <div class="p-1.5 bg-[#451a03] border border-[#290f02]">
+            <div class="p-1 bg-[#f5ebd6]">
+              <canvas id="gallery-canvas" width="160" height="100" class="w-full h-auto block" style="image-rendering:pixelated;image-rendering:crisp-edges;"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Brass Museum Curator's Plaque -->
+        <div class="w-full max-w-[540px] px-4 py-3 bg-[#1d2136] border-2 border-[#a16207] shadow-[inset_0_1px_0_rgba(253,224,71,0.22),3px_3px_0_#06070d] space-y-1">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 id="gal-title" class="text-sm sm:text-base font-bold text-amber-200"></h3>
+            <span id="gal-subtitle" class="text-[10.5px] font-mono text-amber-400/90"></span>
+          </div>
+          <p id="gal-desc" class="text-xs text-slate-300 leading-relaxed pt-0.5"></p>
+        </div>
+
+        <!-- Gallery Navigation Bar -->
+        <div class="w-full max-w-[540px] flex items-center justify-between">
+          <button type="button" onclick="stepGallery(-1)" class="pixel-btn" data-i18n="gal_prev">◀ 上一幅</button>
+          <span id="gal-counter" class="text-xs font-mono text-slate-400">1 / 3</span>
+          <button type="button" onclick="stepGallery(1)" class="pixel-btn" data-i18n="gal_next">下一幅 ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 3C: 🏆 工作室研发殿堂 · 开罗荣誉奖杯陈列室 (Triggered by Trophy Cabinet!)
+       ========================================================================== -->
+  <div id="hall-modal" class="hidden fixed inset-0 z-50 bg-black/78 flex items-center justify-center p-4" onclick="if(event.target===this) closeHallModal()">
+    <div class="pixel-window w-full max-w-3xl max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="pixel-window-header">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 bg-amber-600 text-white font-mono text-[10px] font-bold border border-amber-300/50 shrink-0">FAME</span>
+          <span class="font-bold text-xs sm:text-sm tracking-wide truncate" data-i18n="hall_title">🏆 工作室研发殿堂 · 开罗荣誉奖杯陈列室</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="hall-demo-btn" type="button" onclick="triggerKairoDemo()" class="hidden pixel-btn !py-0.5 !bg-amber-700 !border-amber-400 text-[10.5px]" data-i18n="hall_demo_btn">🎉 演示殿堂捷报 & 满贯气泡</button>
+          <button type="button" onclick="closeHallModal()" class="pixel-btn !px-2 !py-0.5 text-[10.5px]">✕</button>
+        </div>
+      </div>
+
+      <div class="p-4 space-y-4 overflow-y-auto modal-scroll text-xs">
+        <!-- 4 Kairosoft Trophy Pedestals + Live R&D Points -->
+        <div class="pixel-inset p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#2e3454] pb-2">
+            <span class="font-bold text-amber-300" data-i18n="hall_shelf_title">👑 开罗四阶殿堂奖杯（随累计完工自动解锁摆上左墙展示柜）</span>
+            <span id="hall-points-summary" class="font-mono text-[11px] text-sky-200"></span>
+          </div>
+          <div id="hall-trophy-shelf" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Completed Hall of Fame Releases -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="font-bold text-slate-200" data-i18n="hall_list_title">📜 近期封盘交付名录 · 《周刊 Orca 通信》殿堂评定</span>
+            <span id="hall-done-count" class="text-[11px] font-mono text-emerald-300"></span>
+          </div>
+          <div id="hall-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 4: ⚙️ 工作室总控机房设置
+       ========================================================================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="if(event.target===this) closeSettings()">
+    <div class="pixel-window w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="pixel-window-header">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 bg-emerald-700 text-white font-mono text-[10px] font-bold border border-emerald-300/40 shrink-0">CTRL</span>
+          <span class="font-bold text-xs sm:text-sm tracking-wide truncate" data-i18n="set_title">⚙️ 工作室总控机房设置</span>
+        </div>
+        <button type="button" onclick="closeSettings()" class="pixel-btn !px-2 !py-0.5 text-[10.5px]">✕</button>
+      </div>
+
+      <form onsubmit="saveSettingsForm(event)" class="p-4 space-y-4 overflow-y-auto modal-scroll text-xs">
+        <!-- Section A: Language, Environment, Lighting, Floor, Character, Bubble & FPS -->
+        <div class="pixel-inset p-3 space-y-3">
+          <div class="font-bold text-indigo-300 border-b border-[#2e3454] pb-1.5" data-i18n="set_sec_a">🎮 语言、场景光影、办公地面与帧率（本机即时生效）</div>
+
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1.5" data-i18n="lang_label">🌐 界面语言 / Language</label>
+            <div id="set-lang-grid" class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-lang="auto" id="set-lang-auto-btn" onclick="selectLangInModal('auto')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">🌐 自动 (简体中文)</button>
+              <button type="button" data-lang="zh-CN" onclick="selectLangInModal('zh-CN')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">简体中文</button>
+              <button type="button" data-lang="zh-TW" onclick="selectLangInModal('zh-TW')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">繁體中文</button>
+              <button type="button" data-lang="en" onclick="selectLangInModal('en')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">English</button>
+              <button type="button" data-lang="ja" onclick="selectLangInModal('ja')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">日本語</button>
+              <button type="button" data-lang="ko" onclick="selectLangInModal('ko')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">한국어</button>
+              <button type="button" data-lang="es" onclick="selectLangInModal('es')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">Español</button>
+              <button type="button" data-lang="fr" onclick="selectLangInModal('fr')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">Français</button>
+              <button type="button" data-lang="de" onclick="selectLangInModal('de')" class="set-lang-btn pixel-btn justify-center !py-1 !px-1.5 truncate">Deutsch</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1.5" data-i18n="set_light_lbl">🌅 办公室昼夜窗景与智能分区照明</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <button type="button" data-tmode="auto" onclick="selectTimeModeInModal('auto')" class="set-tmode-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_tmode_auto">🕒 跟随时间</button>
+              <button type="button" data-tmode="day" onclick="selectTimeModeInModal('day')" class="set-tmode-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_tmode_day">☀️ 白天自然光</button>
+              <button type="button" data-tmode="dusk" onclick="selectTimeModeInModal('dusk')" class="set-tmode-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_tmode_dusk">🌇 傍晚晚霞</button>
+              <button type="button" data-tmode="night" onclick="selectTimeModeInModal('night')" class="set-tmode-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_tmode_night">🌙 夜间照明</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1.5" data-i18n="set_floor_lbl">🏢 工位区办公地面材质</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-fstyle="carpet" onclick="selectFloorStyleInModal('carpet')" class="set-fstyle-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_floor_carpet">商业混纺灰毯</button>
+              <button type="button" data-fstyle="terrazzo" onclick="selectFloorStyleInModal('terrazzo')" class="set-fstyle-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_floor_terrazzo">浅灰水磨石砖</button>
+              <button type="button" data-fstyle="maple" onclick="selectFloorStyleInModal('maple')" class="set-fstyle-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_floor_maple">浅枫复合地板</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1.5" data-i18n="set_char_lbl">人物角色外观风格</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-cstyle="classic" onclick="selectCharStyleInModal('classic')" class="set-cstyle-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_char_classic">🌟 经典英雄</button>
+                <button type="button" data-cstyle="office" onclick="selectCharStyleInModal('office')" class="set-cstyle-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_char_office">👔 职场特工</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-slate-300 font-semibold mb-1.5" data-i18n="set_fps_lbl">动画帧率（切后台 0% CPU）</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="set-fps-6" onclick="selectFpsInModal(false)" class="pixel-btn justify-center !py-1">⚡ 6 FPS</button>
+                <button type="button" id="set-fps-0" onclick="selectFpsInModal(true)" class="pixel-btn justify-center !py-1">⏸ 0 FPS</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1.5" data-i18n="set_label_lbl">角色与工位名牌显示方式</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-lmode="auto" onclick="selectLabelModeInModal('auto')" class="set-lmode-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_lmode_auto">🖱️ 悬停显名牌</button>
+              <button type="button" data-lmode="all" onclick="selectLabelModeInModal('all')" class="set-lmode-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_lmode_all">🪪 常驻桌下</button>
+              <button type="button" data-lmode="none" onclick="selectLabelModeInModal('none')" class="set-lmode-btn pixel-btn justify-center !py-1 !px-1.5 truncate" data-i18n="set_lmode_none">🔕 仅选中时</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section B: Synchronized Monitor Rules -->
+        <div class="pixel-inset p-3 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#2e3454] pb-1.5">
+            <span class="font-bold text-emerald-300" data-i18n="set_sec_b">📡 监控阈值与数据同步（全设备同步）</span>
+            <button type="button" onclick="fetchStatus(true)" class="pixel-btn !px-2 !py-0.5 text-[10px]" data-i18n="set_btn_force_sync">🔄 立即刷新数据</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-200 mb-1" data-i18n="set_max_conc">单引擎并发警戒上限</label>
+              <input id="set-max-concurrent" type="number" min="1" max="50" required
+                class="w-full px-2.5 py-1.5 pixel-inset font-mono text-sm text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-200 mb-1" data-i18n="set_refresh_sec">自动刷新间隔（秒，0=手动）</label>
+              <input id="set-refresh-sec" type="number" min="0" max="120" required
+                class="w-full px-2.5 py-1.5 pixel-inset font-mono text-sm text-white focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <label class="flex items-center gap-2 p-2 pixel-inset cursor-pointer">
+              <input id="set-show-done" type="checkbox" class="accent-indigo-500" />
+              <span data-i18n="set_show_done">休息区显示已完成角色</span>
+            </label>
+            <div>
+              <input id="set-done-limit" type="number" min="0" max="200" required
+                class="w-full px-2.5 py-1 pixel-inset font-mono text-white focus:outline-none" />
+              <span class="text-[10px] text-slate-400" data-i18n="set_done_limit_hint">最多保留条数 (0=全部)</span>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 p-2 pixel-inset cursor-pointer">
+            <input id="set-show-unavail-quotas" type="checkbox" class="accent-indigo-500" />
+            <span data-i18n="set_show_unavail">在配额监控终端中显示未接入的账号项</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeSettings()" class="pixel-btn" data-i18n="btn_close">关闭</button>
+          <button type="submit" class="pixel-btn !bg-indigo-600 !border-indigo-300 text-white" data-i18n="btn_save_settings">保存监控设置</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/i18n.js"></script>
+  <script src="/sprites-bundle.js"></script>
+  <script src="/heroes.js"></script>
+  <script src="/office.js"></script>
+  <script>
+    let currentData = null;
+    let activeEngineFilter = 'all';
+    let pollTimer = null;
+    let inFlight = false;
+
+    const ENGINE_STYLE = {
+      antigravity: { label: 'Antigravity', short: 'AGY', color: '#a855f7', badgeBg: '#3b0764', badgeFg: '#f3e8ff' },
+      claude:      { label: 'CC',          short: 'CC',  color: '#f97316', badgeBg: '#7c2d12', badgeFg: '#ffedd5' },
+      codex:       { label: 'Codex',       short: 'CDX', color: '#10b981', badgeBg: '#064e3b', badgeFg: '#d1fae5' },
+      gemini:      { label: 'Gemini',      short: 'GEM', color: '#0ea5e9', badgeBg: '#0c4a6e', badgeFg: '#e0f2fe' },
+      unknown:     { label: 'Agent',       short: 'AGT', color: '#94a3b8', badgeBg: '#1e293b', badgeFg: '#e2e8f0' },
+    };
+
+    function engineMeta(eng) {
+      return ENGINE_STYLE[eng] || { ...ENGINE_STYLE.unknown, label: eng || 'Agent', short: (eng || 'AGT').slice(0, 3).toUpperCase() };
+    }
+
+    function esc(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const tr = (k, vars) => (window.ORCA_I18N ? window.ORCA_I18N.t(k, vars) : k);
+
+    function formatRelative(tsMs) {
+      return window.ORCA_I18N ? window.ORCA_I18N.formatRelative(tsMs) : '';
+    }
+
+    function formatDuration(startMs) {
+      return window.ORCA_I18N ? window.ORCA_I18N.formatDuration(startMs) : '';
+    }
+
+    function formatReset(win) {
+      return window.ORCA_I18N ? window.ORCA_I18N.formatReset(win) : '—';
+    }
+
+    function renderKanbanLimitOptions() {
+      const sel = document.getElementById('quick-done-limit');
+      if (!sel) return;
+      [...sel.options].forEach((opt) => {
+        opt.textContent = opt.value === '0'
+          ? tr('kb_limit_all')
+          : tr('kb_limit_n', { n: opt.value });
+      });
+    }
+
+    async function copyTextWithToast(text, msg) {
+      try { await navigator.clipboard.writeText(text); }
+      catch {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+      }
+      const toast = document.getElementById('copy-toast');
+      toast.textContent = `✓ ${msg}`;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 1800);
+    }
+
+    /* ========================================================================
+       Modal Controllers
+       ======================================================================== */
+    let currentGalleryIdx = 0;
+    let galleryAnimTimer = null;
+    let galleryTick = 0;
+
+    function closeAllModals() {
+      document.getElementById('quota-modal').classList.add('hidden');
+      document.getElementById('kanban-modal').classList.add('hidden');
+      document.getElementById('arcade-modal').classList.add('hidden');
+      document.getElementById('hall-modal')?.classList.add('hidden');
+      document.getElementById('settings-modal').classList.add('hidden');
+      closeGalleryModal();
+    }
+
+    function computeKairoReviewScores(t) {
+      let h = 2166136261 >>> 0;
+      const s = String(t?.id || t?.repo || 'orca');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      const bonus = Math.min(2, t?.subagentCount || 0);
+      const s1 = Math.min(10, 8 + (h % 3) + (bonus ? 1 : 0));
+      const s2 = Math.min(10, 8 + ((h >>> 3) % 3));
+      const s3 = Math.min(10, 8 + ((h >>> 6) % 2) + (bonus >= 2 ? 1 : 0));
+      const s4 = Math.min(10, 8 + ((h >>> 9) % 3));
+      const total = s1 + s2 + s3 + s4;
+      const rank = total >= 35 ? tr('rank_platinum') : (total >= 33 ? tr('rank_gold') : tr('rank_silver'));
+      return { scores: [s1, s2, s3, s4], total, rank };
+    }
+
+    function showKairoCompletionBanner(task) {
+      const box = document.getElementById('kairo-review-toast');
+      if (!box) return;
+      const sample = task || {
+        engine: 'antigravity',
+        repo: 'orca-monitor',
+        title: tr('krt_default_title'),
+        stateStartedAt: Date.now() - 18 * 60000,
+        subagentCount: 3
+      };
+      const meta = engineMeta(sample.engine);
+      const rev = computeKairoReviewScores(sample);
+      document.getElementById('krt-repo').textContent = `[${meta.short}] ${sample.repo || 'orca-project'}`;
+      document.getElementById('krt-title').textContent = sample.title || tr('krt_default_title');
+      const subs = sample.subagentCount || sample.activeSubagentCount || 0;
+      document.getElementById('krt-meta').textContent = tr('krt_meta', { subs });
+      document.getElementById('krt-score').textContent = tr('krt_score', {
+        scores: rev.scores.join('/'),
+        total: rev.total,
+        rank: rev.rank
+      });
+      box.classList.remove('hidden');
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add('hidden'), 4600);
+    }
+
+    function openHallModal() {
+      closeAllModals();
+      renderHallModal();
+      document.getElementById('hall-modal').classList.remove('hidden');
+    }
+    function closeHallModal() {
+      document.getElementById('hall-modal')?.classList.add('hidden');
+    }
+
+    function renderHallModal() {
+      const stats = window.orcaPixelStudio?.getKairoStats?.() || { code: 16, research: 12, bug: 7, synergy: 4 };
+      document.getElementById('hall-points-summary').textContent = tr('hall_points', stats);
+
+      const hallList = currentData?.hallOfFame || currentData?.columns?.done || [];
+      const totalDone = Math.max(currentData?.summary?.doneTotalCount || 0, hallList.length);
+      const todayDone = currentData?.summary?.todayDoneCount ?? hallList.length;
+      document.getElementById('hall-done-count').textContent = tr('hall_done_stat', { total: totalDone, today: todayDone });
+
+      const tiers = [
+        { need: 1, title: tr('hall_t1_title'), desc: tr('hall_t1_desc'), col: '#d97706', isKairo: false },
+        { need: 3, title: tr('hall_t2_title'), desc: tr('hall_t2_desc'), col: '#e2e8f0', isKairo: false },
+        { need: 6, title: tr('hall_t3_title'), desc: tr('hall_t3_desc'), col: '#facc15', isKairo: false },
+        { need: 9, title: tr('hall_t4_title'), desc: tr('hall_t4_desc'), col: '#fde047', isKairo: true }
+      ];
+
+      document.getElementById('hall-trophy-shelf').innerHTML = tiers.map((tier) => {
+        const unlocked = totalDone >= tier.need;
+        const iconHtml = tier.isKairo
+          ? `<div class="w-9 h-9 mx-auto flex items-center justify-center bg-[#252945] border-2 ${unlocked ? 'border-amber-300' : 'border-slate-700 opacity-40'} text-lg">🤖</div>`
+          : `<div class="w-9 h-9 mx-auto flex items-center justify-center bg-[#252945] border-2 ${unlocked ? 'border-amber-300' : 'border-slate-700 opacity-40'} text-lg">🏆</div>`;
+        return `<div class="p-2.5 bg-black/35 border ${unlocked ? 'border-amber-400/60' : 'border-[#2c3252] opacity-60'} text-center space-y-1">
+          ${iconHtml}
+          <div class="font-bold text-[11.5px] truncate" style="color:${unlocked ? tier.col : '#94a3b8'}">${esc(tier.title)}</div>
+          <div class="text-[10px] text-slate-400">${unlocked ? esc(tr('hall_unlocked')) : `${esc(tier.desc)} (${totalDone}/${tier.need})`}</div>
+        </div>`;
+      }).join('');
+
+      const listEl = document.getElementById('hall-list');
+      if (!hallList.length) {
+        listEl.innerHTML = `<div class="py-6 text-center text-slate-400 pixel-inset">${esc(IS_DEMO_MODE ? tr('hall_empty_demo') : tr('hall_empty'))}</div>`;
+        return;
+      }
+      listEl.innerHTML = hallList.slice(0, 12).map((t) => {
+        const meta = engineMeta(t.engine);
+        const rev = computeKairoReviewScores(t);
+        return `<div class="pixel-inset p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold" style="background:${meta.badgeBg};color:${meta.badgeFg}">${esc(meta.short)}</span>
+              <span class="font-bold text-slate-100 truncate">${esc(t.repo)}</span>
+              <span class="text-[10px] font-mono text-slate-400">${esc(formatRelative(t.updatedAt))}</span>
+            </div>
+            <div class="text-xs text-slate-300 truncate">${esc(t.title)}</div>
+          </div>
+          <div class="text-right shrink-0 font-mono">
+            <div class="text-[11px] font-bold text-amber-300">${esc(rev.rank)} · ${esc(tr('hall_score_unit', { total: rev.total }))}</div>
+            <div class="text-[10px] text-slate-400">${esc(tr('hall_judges', { scores: rev.scores.join(' / ') }))}</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function triggerKairoDemo() {
+      closeHallModal();
+      window.orcaPixelStudio?.triggerKairoShowcase();
+      const sample = currentData?.columns?.working?.[0] || currentData?.hallOfFame?.[0] || null;
+      showKairoCompletionBanner(sample);
+    }
+
+    function renderGalleryView() {
+      const arts = window.ORCA_CLASSIC_HEROES?.artworks || [];
+      if (!arts.length) return;
+      const idx = currentGalleryIdx % arts.length;
+      const rawArt = arts[idx];
+      const art = window.ORCA_I18N ? window.ORCA_I18N.artworkMeta(idx, rawArt) : rawArt;
+      document.getElementById('gal-badge').textContent = art.no;
+      document.getElementById('gal-title').textContent = art.title;
+      document.getElementById('gal-subtitle').textContent = art.subtitle;
+      document.getElementById('gal-desc').textContent = art.desc;
+      document.getElementById('gal-counter').textContent = tr('gal_counter', { cur: idx + 1, total: arts.length });
+      window.ORCA_CLASSIC_HEROES.renderMasterpieceCanvas(
+        document.getElementById('gallery-canvas'), currentGalleryIdx, galleryTick
+      );
+    }
+
+    function openGalleryModal(idx = 0) {
+      closeAllModals();
+      const arts = window.ORCA_CLASSIC_HEROES?.artworks || [];
+      if (!arts.length) return;
+      currentGalleryIdx = ((idx % arts.length) + arts.length) % arts.length;
+      document.getElementById('gallery-modal').classList.remove('hidden');
+      renderGalleryView();
+      clearInterval(galleryAnimTimer);
+      galleryAnimTimer = setInterval(() => {
+        galleryTick++;
+        renderGalleryView();
+      }, 360);
+    }
+
+    function closeGalleryModal() {
+      document.getElementById('gallery-modal')?.classList.add('hidden');
+      if (galleryAnimTimer) {
+        clearInterval(galleryAnimTimer);
+        galleryAnimTimer = null;
+      }
+    }
+
+    function stepGallery(delta) {
+      const arts = window.ORCA_CLASSIC_HEROES?.artworks || [];
+      if (!arts.length) return;
+      currentGalleryIdx = (currentGalleryIdx + delta + arts.length) % arts.length;
+      renderGalleryView();
+    }
+
+    function openQuotaModal() {
+      closeAllModals();
+      document.getElementById('quota-modal').classList.remove('hidden');
+    }
+    function closeQuotaModal() { document.getElementById('quota-modal').classList.add('hidden'); }
+
+    function openKanbanModal() {
+      closeAllModals();
+      document.getElementById('kanban-modal').classList.remove('hidden');
+    }
+    function closeKanbanModal() { document.getElementById('kanban-modal').classList.add('hidden'); }
+
+    /* Arcade Hero Roster & Per-Repository Pinning Modal */
+    function openArcadeModal(preselectRepo) {
+      closeAllModals();
+      const sel = document.getElementById('arcade-repo-select');
+      const repos = new Set();
+      if (currentData?.columns) {
+        [...(currentData.columns.waiting || []), ...(currentData.columns.working || []), ...(currentData.columns.done || [])]
+          .forEach((t) => { if (t.repo) repos.add(t.repo); });
+      }
+      const pins = window.orcaPixelStudio?.getRepoPins() || {};
+      Object.keys(pins).forEach((r) => repos.add(r));
+      if (preselectRepo) repos.add(preselectRepo);
+      if (repos.size === 0) repos.add('orca-monitor');
+
+      const sortedRepos = [...repos].sort();
+      sel.innerHTML = sortedRepos.map((r) => `<option value="${esc(r)}" class="bg-[#181b2c]">${esc(r)}</option>`).join('');
+      if (preselectRepo && repos.has(preselectRepo)) {
+        sel.value = preselectRepo;
+      }
+      renderArcadeHeroGrid();
+      document.getElementById('arcade-modal').classList.remove('hidden');
+    }
+    function closeArcadeModal() { document.getElementById('arcade-modal').classList.add('hidden'); }
+
+    function renderArcadeHeroGrid() {
+      const repo = document.getElementById('arcade-repo-select')?.value || '';
+      const pins = window.orcaPixelStudio?.getRepoPins() || {};
+      const activeHeroKey = pins[repo] || null;
+      const roster = window.ORCA_CLASSIC_HEROES?.roster || [];
+
+      // Summary of all active pins
+      const sumEl = document.getElementById('arcade-pins-summary');
+      const pinEntries = Object.entries(pins);
+      if (pinEntries.length > 0) {
+        sumEl.classList.remove('hidden');
+        sumEl.innerHTML = `<span class="text-slate-400">${esc(tr('arc_pinned_list'))}</span>` + pinEntries.map(([r, hk]) => {
+          const hObj = roster.find((x) => x.key === hk);
+          const hm = hObj && window.ORCA_I18N ? window.ORCA_I18N.heroMeta(hObj) : null;
+          return `<span class="px-2 py-0.5 pixel-inset text-amber-200 font-mono">${esc(r)} → ${esc(hm ? hm.shortName : hk)}</span>`;
+        }).join('');
+      } else {
+        sumEl.classList.add('hidden');
+      }
+
+      const grid = document.getElementById('arcade-hero-grid');
+      grid.innerHTML = '';
+      roster.forEach((h) => {
+        const isSelected = activeHeroKey === h.key;
+        const hm = window.ORCA_I18N
+          ? window.ORCA_I18N.heroMeta(h)
+          : { name: h.name, shortName: h.name.split(' ')[0], title: h.title };
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `pixel-inset p-2 flex flex-col items-center gap-1 cursor-pointer transition-transform hover:-translate-y-0.5 ${isSelected ? '!border-amber-400 !bg-indigo-950/80 shadow-[0_0_0_1px_#fbbf24]' : 'hover:border-slate-400'}`;
+
+        const cv = document.createElement('canvas');
+        cv.width = 16;
+        cv.height = 24;
+        cv.style.width = '36px';
+        cv.style.height = '54px';
+        cv.style.imageRendering = 'pixelated';
+        const cctx = cv.getContext('2d');
+        cctx.imageSmoothingEnabled = false;
+        const sheet = window.ORCA_CLASSIC_HEROES.getSheet(h.key);
+        const standTop = Math.max(1, 30 - h.rows.length);
+        const cropY = Math.max(0, Math.min(8, standTop - 2));
+        cctx.drawImage(sheet, 16, cropY, 16, 24, 0, 0, 16, 24);
+
+        const nm = document.createElement('div');
+        nm.className = 'text-[11px] font-bold text-white truncate w-full text-center';
+        nm.textContent = hm.shortName + (isSelected ? ' 📌' : '');
+
+        const sub = document.createElement('div');
+        sub.className = 'text-[9.5px] text-slate-400 truncate w-full text-center';
+        sub.textContent = hm.title;
+
+        card.appendChild(cv);
+        card.appendChild(nm);
+        card.appendChild(sub);
+        card.addEventListener('click', () => {
+          window.orcaPixelStudio?.setRepoPin(repo, isSelected ? null : h.key);
+          renderArcadeHeroGrid();
+          copyTextWithToast(
+            repo,
+            isSelected
+              ? tr('toast_unpinned', { repo })
+              : tr('toast_pinned', { repo, hero: hm.name })
+          );
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function clearCurrentRepoPin() {
+      const repo = document.getElementById('arcade-repo-select')?.value;
+      if (!repo) return;
+      window.orcaPixelStudio?.setRepoPin(repo, null);
+      renderArcadeHeroGrid();
+      copyTextWithToast(repo, tr('toast_restored_random', { repo }));
+    }
+
+    function triggerArcadeDemo() {
+      closeArcadeModal();
+      window.orcaPixelStudio?.triggerDemoWalkAndCoin();
+    }
+
+    function syncSettingsLocalButtons() {
+      if (window.ORCA_I18N) {
+        const detected = window.ORCA_I18N.detectBrowserLang();
+        const detInfo = window.ORCA_I18N.languages.find((l) => l.code === detected);
+        const autoBtn = document.getElementById('set-lang-auto-btn');
+        if (autoBtn) {
+          autoBtn.textContent = tr('lang_auto', { lang: detInfo ? detInfo.nativeName : detected });
+        }
+        const curLangSetting = window.ORCA_I18N.getSetting();
+        document.querySelectorAll('.set-lang-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.lang === curLangSetting);
+        });
+      }
+      const tmode = window.orcaPixelStudio?.getTimeMode() || 'auto';
+      document.querySelectorAll('.set-tmode-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tmode === tmode);
+      });
+      const fstyle = window.orcaPixelStudio?.getFloorStyle() || 'carpet';
+      document.querySelectorAll('.set-fstyle-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.fstyle === fstyle);
+      });
+      const cstyle = window.orcaPixelStudio?.getCharStyle() || 'classic';
+      document.querySelectorAll('.set-cstyle-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.cstyle === cstyle);
+      });
+      const lmode = window.orcaPixelStudio?.getLabelMode() || 'auto';
+      document.querySelectorAll('.set-lmode-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lmode === lmode);
+      });
+      const paused = !!window.orcaPixelStudio?.isPowerPaused();
+      document.getElementById('set-fps-6')?.classList.toggle('active', !paused);
+      document.getElementById('set-fps-0')?.classList.toggle('active', paused);
+    }
+
+    function selectLangInModal(code) {
+      window.ORCA_I18N?.setSetting(code);
+      syncSettingsLocalButtons();
+    }
+
+    function selectTimeModeInModal(mode) {
+      window.orcaPixelStudio?.setTimeMode(mode);
+      syncSettingsLocalButtons();
+    }
+    function selectFloorStyleInModal(style) {
+      window.orcaPixelStudio?.setFloorStyle(style);
+      syncSettingsLocalButtons();
+    }
+    function selectCharStyleInModal(style) {
+      window.orcaPixelStudio?.setCharStyle(style);
+      syncSettingsLocalButtons();
+    }
+    function selectLabelModeInModal(mode) {
+      window.orcaPixelStudio?.setLabelMode(mode);
+      syncSettingsLocalButtons();
+    }
+    function selectFpsInModal(paused) {
+      window.orcaPixelStudio?.setPowerPause(paused);
+      syncSettingsLocalButtons();
+    }
+
+    function openSettings() {
+      closeAllModals();
+      const s = currentData?.settings || { maxConcurrentPerEngine: 5, refreshIntervalSec: 30, showDone: false, doneLimit: 12, showUnavailableQuotas: false };
+      document.getElementById('set-max-concurrent').value = s.maxConcurrentPerEngine;
+      document.getElementById('set-refresh-sec').value = s.refreshIntervalSec;
+      document.getElementById('set-show-done').checked = !!s.showDone;
+      document.getElementById('set-done-limit').value = s.doneLimit;
+      document.getElementById('set-show-unavail-quotas').checked = !!s.showUnavailableQuotas;
+      syncSettingsLocalButtons();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+    function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
+
+    function focusTaskInStudio(taskId) {
+      closeAllModals();
+      if (activeEngineFilter !== 'all') {
+        activeEngineFilter = 'all';
+        updateFilterButtons();
+        renderViews();
+      }
+      window.orcaPixelStudio?.selectTask(taskId, true);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const galOpen = !document.getElementById('gallery-modal').classList.contains('hidden');
+      if (galOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        stepGallery(e.key === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      if (!document.getElementById('quota-modal').classList.contains('hidden') ||
+          !document.getElementById('kanban-modal').classList.contains('hidden') ||
+          !document.getElementById('arcade-modal').classList.contains('hidden') ||
+          !document.getElementById('hall-modal').classList.contains('hidden') ||
+          galOpen ||
+          !document.getElementById('settings-modal').classList.contains('hidden')) {
+        closeAllModals();
+      } else if (window.orcaPixelStudio?.dialogOpen) {
+        window.orcaPixelStudio.closeDialog();
+      }
+    });
+
+    function scheduleNextPoll() {
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+      const sec = currentData?.settings?.refreshIntervalSec ?? 30;
+      if (sec <= 0 || document.visibilityState !== 'visible') return;
+      pollTimer = setTimeout(() => fetchStatus(false), sec * 1000);
+    }
+
+    const URL_PARAMS = new URLSearchParams(window.location.search);
+    const IS_MOCK_15 = URL_PARAMS.get('mock15') === '1';
+    const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1' || IS_MOCK_15 ||
+      URL_PARAMS.get('demoKairo') === '1' || URL_PARAMS.get('demoWalk') === '1' || URL_PARAMS.get('demoProps') === '1';
+    const INIT_MODAL = URL_PARAMS.get('modal');
+
+    function buildMock15Snapshot(base) {
+      const mk = (eng, i, repo, title, tool, pose, subs = 0, minsAgo = null) => {
+        const elapsedMs = (minsAgo !== null ? minsAgo : i * 8) * 60000;
+        return {
+          id: `mock-${eng}-${i}`, sessionId: `mock-${eng}-${i}`, engine: eng, state: 'working', rawState: 'working',
+          pose, repo, workspace: repo, branch: `feat/task-${i}`, path: `/projects/${repo}`,
+          title, prompt: title, lastReply: '', toolName: tool, toolInput: `src/mod_${i}.ts`,
+          linkBadge: i % 2 === 0 ? { label: `PR #${20 + i}`, url: '' } : null,
+          stateStartedAt: Date.now() - elapsedMs, updatedAt: Date.now() - (i * 15000),
+          subagents: [], subagentCount: subs, activeSubagentCount: subs, hasSubagents: subs > 0
+        };
+      };
+      const working = [
+        mk('antigravity', 1, 'orca-monitor', '全屏沉浸式像素游戏化重构', 'edit_file', 'code', 3, 54),
+        mk('antigravity', 2, 'orca-core', '多主机配对状态同步优化', 'read_file', 'read', 0, 12),
+        mk('antigravity', 3, 'web-portal', 'SSR 首屏流式渲染压测', 'execute', 'command', 0, 26),
+        mk('antigravity', 4, 'agent-sdk', '工具超时重试状态机实现', 'edit_file', 'code', 0, 8),
+        mk('antigravity', 5, 'docs-site', '更新插件宿主 API 手册', 'read_file', 'read', 0, 19),
+        mk('claude', 1, 'billing-svc', 'Stripe 账单幂等对账修复', 'edit_file', 'code', 0, 9),
+        mk('claude', 2, 'auth-gateway', 'OAuth2 令牌轮换安全审计', 'read_file', 'read', 0, 28),
+        mk('claude', 3, 'data-pipeline', 'ClickHouse 分区迁移脚本', 'execute', 'command', 0, 62),
+        mk('claude', 4, 'orca-monitor', '离屏烘焙低功耗缓存压测', 'edit_file', 'code', 2, 34),
+        mk('claude', 5, 'mobile-app', '离线队列冲突合并逻辑', 'edit_file', 'code', 0, 11),
+        mk('codex', 1, 'ci-runner', '并行执行 E2E 回归套件', 'execute', 'command', 0, 14),
+        mk('codex', 2, 'search-index', '向量索引增量压缩构建', 'execute', 'command', 1, 51),
+        mk('codex', 3, 'core-gateway', 'gRPC 连接池泄漏排查', 'read_file', 'read', 0, 22),
+        mk('codex', 4, 'infra-k8s', '校验 Helm Chart 资源配额', 'execute', 'command', 0, 7),
+        mk('codex', 5, 'metrics-collector', 'Prometheus 聚合规则重构', 'edit_file', 'code', 0, 31),
+      ];
+      const baseCopy = JSON.parse(JSON.stringify(base));
+      baseCopy.hostName = 'pixel-studio.local';
+      baseCopy.lanIp = '192.168.1.88';
+      baseCopy.errors = [];
+      baseCopy.columns.waiting = [
+        {
+          id: 'mock-wait-1', sessionId: 'mock-wait-1', engine: 'antigravity', state: 'waiting', rawState: 'waiting_for_input',
+          pose: 'wait', repo: 'deploy-prod', workspace: 'deploy-prod', branch: 'release/v2.4', path: '/projects/deploy-prod',
+          title: 'Canary rollout approval for v2.4 cluster', prompt: 'Canary rollout approval for v2.4 cluster', lastReply: '', toolName: 'ask_question', toolInput: '',
+          linkBadge: { label: 'PR #88', url: '' }, stateStartedAt: Date.now() - 185000, updatedAt: Date.now() - 185000,
+          subagents: [], subagentCount: 0, activeSubagentCount: 0, hasSubagents: false
+        },
+        {
+          id: 'mock-wait-2', sessionId: 'mock-wait-2', engine: 'claude', state: 'waiting', rawState: 'waiting_for_approval',
+          pose: 'wait', repo: 'db-migration', workspace: 'db-migration', branch: 'feat/sharding', path: '/projects/db-migration',
+          title: 'Database shard DDL migration review', prompt: 'Database shard DDL migration review', lastReply: '', toolName: 'run_command', toolInput: 'alembic upgrade head',
+          linkBadge: null, stateStartedAt: Date.now() - 420000, updatedAt: Date.now() - 420000,
+          subagents: [], subagentCount: 0, activeSubagentCount: 0, hasSubagents: false
+        }
+      ];
+      const mockDone = [
+        { id: 'mock-done-1', sessionId: 'mock-done-1', engine: 'antigravity', state: 'done', rawState: 'done', pose: 'relax', repo: 'orca-monitor', workspace: 'orca-monitor', branch: 'feat/i18n-8langs', path: '/projects/orca-monitor', title: '8-Language BCP-47 i18n Engine & Kairosoft Studio Upgrade', prompt: '', lastReply: '', toolName: null, toolInput: null, linkBadge: { label: 'PR #42', url: '' }, stateStartedAt: Date.now() - 540000, updatedAt: Date.now() - 540000, subagents: [], subagentCount: 3, activeSubagentCount: 0, hasSubagents: true },
+        { id: 'mock-done-2', sessionId: 'mock-done-2', engine: 'claude', state: 'done', rawState: 'done', pose: 'relax', repo: 'auth-gateway', workspace: 'auth-gateway', branch: 'fix/pkce-flow', path: '/projects/auth-gateway', title: 'Zero-downtime OAuth2 PKCE token verifier', prompt: '', lastReply: '', toolName: null, toolInput: null, linkBadge: { label: 'PR #39', url: '' }, stateStartedAt: Date.now() - 1900000, updatedAt: Date.now() - 1900000, subagents: [], subagentCount: 2, activeSubagentCount: 0, hasSubagents: true },
+        { id: 'mock-done-3', sessionId: 'mock-done-3', engine: 'codex', state: 'done', rawState: 'done', pose: 'relax', repo: 'search-index', workspace: 'search-index', branch: 'perf/hnsw-simd', path: '/projects/search-index', title: 'SIMD HNSW vector quantization benchmark', prompt: '', lastReply: '', toolName: null, toolInput: null, linkBadge: { label: 'PR #31', url: '' }, stateStartedAt: Date.now() - 4800000, updatedAt: Date.now() - 4800000, subagents: [], subagentCount: 2, activeSubagentCount: 0, hasSubagents: true },
+        { id: 'mock-done-4', sessionId: 'mock-done-4', engine: 'antigravity', state: 'done', rawState: 'done', pose: 'relax', repo: 'pixel-engine', workspace: 'pixel-engine', branch: 'feat/offscreen-bake', path: '/projects/pixel-engine', title: 'Offscreen static room baking & 0% background CPU loop', prompt: '', lastReply: '', toolName: null, toolInput: null, linkBadge: { label: 'PR #27', url: '' }, stateStartedAt: Date.now() - 9600000, updatedAt: Date.now() - 9600000, subagents: [], subagentCount: 1, activeSubagentCount: 0, hasSubagents: true }
+      ];
+      baseCopy.columns.done = mockDone;
+      baseCopy.hallOfFame = [
+        ...mockDone,
+        ...Array.from({ length: 5 }, (_, k) => ({
+          id: `mock-done-extra-${k}`, sessionId: `mock-done-extra-${k}`,
+          engine: ['antigravity', 'claude', 'codex'][k % 3],
+          repo: ['core-gateway', 'web-portal', 'agent-sdk', 'billing-svc', 'ci-runner'][k],
+          branch: 'main',
+          title: [
+            'Streaming gRPC health probe & backpressure guard',
+            'Responsive Retina canvas HiDPI scaler',
+            'Structured rate-limit alert telemetry',
+            'Idempotent webhook ledger reconciliation',
+            'Parallel matrix test runner shard balancer'
+          ][k],
+          updatedAt: Date.now() - (k + 3) * 7200000,
+          stateStartedAt: Date.now() - (k + 3) * 7200000,
+          subagentCount: (k % 3) + 1
+        }))
+      ];
+      baseCopy.summary.waitingCount = 2;
+      baseCopy.summary.doneTotalCount = 9;
+      baseCopy.summary.todayDoneCount = 9;
+      baseCopy.summary.doneShownCount = mockDone.length;
+      baseCopy.columns.working = working;
+      baseCopy.summary.workingCount = 15;
+      baseCopy.summary.activeSubagentCount = 6;
+      baseCopy.summary.byEngine = {
+        antigravity: { working: 5, waiting: 1, activeSubagents: 3, effectiveConcurrency: 5, done: 4 },
+        claude:      { working: 5, waiting: 1, activeSubagents: 2, effectiveConcurrency: 5, done: 3 },
+        codex:       { working: 5, waiting: 0, activeSubagents: 1, effectiveConcurrency: 5, done: 2 },
+      };
+      if (!baseCopy.quotas || !baseCopy.quotas.some((q) => q.available)) {
+        baseCopy.quotas = [
+          { key: 'antigravity', label: 'Antigravity', engine: 'antigravity', status: 'ok', available: true, isPrimary: true, planType: 'PRO', session: { usedPercent: 28, resetsAt: Date.now() + 11400000 }, weekly: { usedPercent: 41, resetsAt: Date.now() + 340000000 } },
+          { key: 'claude', label: 'CC', engine: 'claude', status: 'ok', available: true, isPrimary: true, planType: 'max_20x', session: { usedPercent: 34, resetsAt: Date.now() + 9200000 }, weekly: { usedPercent: 52, resetsAt: Date.now() + 280000000 } },
+          { key: 'codex', label: 'Codex', engine: 'codex', status: 'ok', available: true, isPrimary: true, planType: 'PLUS', session: { usedPercent: 19, resetsAt: Date.now() + 14000000 }, weekly: { usedPercent: 24, resetsAt: Date.now() + 410000000 } }
+        ];
+      }
+      baseCopy.summary.alerts = [
+        { level: 'danger', code: 'mock_demo', text: tr('al_mock_demo') }
+      ];
+      return baseCopy;
+    }
+
+    async function fetchStatus(force = false) {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const resp = await fetch(`/api/status${force ? '?force=1' : ''}`, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const raw = await resp.json();
+        currentData = IS_MOCK_15 ? buildMock15Snapshot(raw) : raw;
+        renderAll();
+      } catch (err) {
+        console.error('Failed to fetch status:', err);
+      } finally {
+        inFlight = false;
+        scheduleNextPoll();
+      }
+    }
+
+    function setEngineFilter(eng) {
+      activeEngineFilter = eng;
+      updateFilterButtons();
+      renderViews();
+    }
+
+    function updateFilterButtons() {
+      document.querySelectorAll('.kb-filter').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.engine === activeEngineFilter);
+      });
+    }
+
+    async function patchSettings(patch) {
+      const resp = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      if (resp.ok) await fetchStatus(false);
+    }
+    function quickToggleDone(checked) { patchSettings({ showDone: checked }); }
+    function quickChangeDoneLimit(limit) { patchSettings({ doneLimit: limit }); }
+
+    async function saveSettingsForm(e) {
+      e.preventDefault();
+      await patchSettings({
+        maxConcurrentPerEngine: Number(document.getElementById('set-max-concurrent').value),
+        refreshIntervalSec: Number(document.getElementById('set-refresh-sec').value),
+        showDone: document.getElementById('set-show-done').checked,
+        doneLimit: Number(document.getElementById('set-done-limit').value),
+        showUnavailableQuotas: document.getElementById('set-show-unavail-quotas').checked,
+      });
+      closeSettings();
+    }
+
+    function renderQuotaTerminalModal(data) {
+      const { summary, quotas, settings, errors, hostName, lanIp, port, generatedAt } = data;
+      const limit = settings.maxConcurrentPerEngine || 5;
+      const pipSlots = Math.min(10, limit);
+      const intlLocale = window.ORCA_I18N?.getIntlLocale() || 'zh-CN';
+
+      document.getElementById('quota-updated-at').textContent = tr('qm_synced_at', {
+        time: new Date(generatedAt).toLocaleTimeString(intlLocale, { hour12: false })
+      });
+      document.getElementById('qm-host-tag').textContent = `${hostName} · ${lanIp}:${port}`;
+      document.getElementById('qm-wait').textContent = summary.waitingCount;
+      document.getElementById('qm-work').textContent = summary.workingCount + (summary.activeSubagentCount ? `+${summary.activeSubagentCount}` : '');
+      document.getElementById('qm-done').textContent = summary.doneTotalCount;
+
+      const allAlerts = [
+        ...(errors || []).map((e) => ({ level: 'danger', code: 'read_error', err: e, text: tr('qm_read_err', { err: e }) })),
+        ...(summary.alerts || []),
+      ];
+      const alertsBox = document.getElementById('quota-modal-alerts');
+      if (allAlerts.length) {
+        alertsBox.classList.remove('hidden');
+        alertsBox.innerHTML = allAlerts.map((a) => {
+          const cls = a.level === 'danger'
+            ? 'bg-rose-950/90 border-rose-500 text-rose-200'
+            : 'bg-amber-950/90 border-amber-500 text-amber-200';
+          const msg = window.ORCA_I18N ? window.ORCA_I18N.formatAlert(a) : a.text;
+          return `<div class="px-3 py-1.5 border-2 font-bold ${cls}">⚠ ${esc(msg)}</div>`;
+        }).join('');
+      } else {
+        alertsBox.classList.add('hidden');
+        alertsBox.innerHTML = '';
+      }
+
+      const enginesList = Object.keys(summary.byEngine || {});
+      document.getElementById('qm-concurrency-grid').innerHTML = enginesList.map((eng) => {
+        const meta = engineMeta(eng);
+        const st = summary.byEngine[eng] || { effectiveConcurrency: 0, working: 0, activeSubagents: 0, waiting: 0 };
+        const eff = st.effectiveConcurrency || 0;
+        let pips = '';
+        for (let i = 0; i < pipSlots; i++) {
+          const lit = i < eff;
+          const col = eff >= limit ? '#ef4444' : meta.color;
+          pips += `<span class="pip" style="${lit ? `background:${col}` : ''}"></span>`;
+        }
+        return `<div class="p-2 bg-black/35 border border-[#2d3354] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold" style="background:${meta.badgeBg};color:${meta.badgeFg}">${esc(meta.short)}</span>
+              <span class="font-semibold text-slate-200">${esc(meta.label)}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1 font-mono truncate">${esc(tr('qm_engine_sub', { work: st.working, sub: st.activeSubagents, wait: st.waiting }))}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="pip-row justify-end mb-1">${pips}</div>
+            <div class="font-mono text-[10.5px] ${eff >= limit ? 'text-rose-400 font-bold' : 'text-slate-300'}">${esc(tr('qm_seats', { eff, limit }))}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      const visibleQuotas = (quotas || []).filter((q) => q.available || settings.showUnavailableQuotas);
+      document.getElementById('qm-quotas-grid').innerHTML = visibleQuotas.length ? visibleQuotas.map((q) => {
+        const meta = engineMeta(q.engine);
+        const dispLabel = q.engine === 'claude' ? 'CC' : q.label;
+        if (!q.available) {
+          return `<div class="pixel-inset p-2.5 opacity-60">
+            <div class="font-bold text-slate-300">${esc(tr('qm_unconnected', { label: dispLabel }))}</div>
+            <div class="text-[10.5px] text-slate-500 truncate mt-0.5">${esc(q.error || tr('qm_no_quota_err'))}</div>
+          </div>`;
+        }
+        const barRow = (lbl, win) => {
+          if (!win || typeof win.usedPercent !== 'number') return '';
+          const p = Math.max(0, Math.min(100, Math.round(win.usedPercent)));
+          const c = p >= 88 ? '#ef4444' : p >= 75 ? '#f59e0b' : meta.color;
+          return `<div class="space-y-1">
+            <div class="flex justify-between text-[11px] font-mono">
+              <span class="text-slate-300">${esc(lbl)}</span>
+              <span class="font-bold" style="color:${c}">${p}%</span>
+            </div>
+            <div class="hp-track"><div class="hp-fill" style="width:${p}%;background:${c}"></div></div>
+            <div class="text-[10px] text-slate-400 truncate">${esc(tr('qm_reset_prefix', { val: formatReset(win) }))}</div>
+          </div>`;
+        };
+        return `<div class="pixel-inset p-3 space-y-2">
+          <div class="flex items-center justify-between border-b border-[#2b3150] pb-1.5">
+            <span class="font-bold text-xs" style="color:${meta.color}">${esc(dispLabel)}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 bg-emerald-950 text-emerald-300 border border-emerald-700">${esc(q.planType || 'OK')}</span>
+          </div>
+          ${barRow(tr('qm_win_5h'), q.session)}
+          ${barRow(tr('qm_win_week'), q.weekly)}
+          ${barRow(tr('qm_win_extra'), q.extraWeekly)}
+        </div>`;
+      }).join('') : `<div class="col-span-full py-6 text-center text-slate-400 pixel-inset">${esc(tr('qm_empty'))}</div>`;
+    }
+
+    function filterTasks(list) {
+      const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      return (list || []).filter((t) => {
+        if (activeEngineFilter !== 'all' && t.engine !== activeEngineFilter) return false;
+        if (q && !`${t.repo} ${t.workspace} ${t.branch} ${t.title} ${t.prompt}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderKanbanCard(t, colType) {
+      const meta = engineMeta(t.engine);
+      const timeLabel = colType === 'waiting'
+        ? tr('kb_card_wait', { dur: formatDuration(t.stateStartedAt) })
+        : colType === 'working'
+          ? tr('kb_card_work', { dur: formatDuration(t.stateStartedAt) })
+          : formatRelative(t.updatedAt);
+      const borderCol = colType === 'waiting'
+        ? 'border-amber-500/50 bg-[#211a17]'
+        : colType === 'working'
+          ? 'border-indigo-500/40 bg-[#171c30]'
+          : 'border-[#323859] bg-[#141829]';
+      const copyId = t.sessionId || t.id;
+
+      return `<article class="border-2 p-2.5 space-y-1.5 shadow-[2px_2px_0_#06070d] ${borderCol}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold shrink-0" style="background:${meta.badgeBg};color:${meta.badgeFg}">${esc(meta.short)}</span>
+            <span class="text-[11px] font-bold text-slate-200 truncate">${esc(t.repo)}</span>
+          </div>
+          <span class="text-[10px] font-mono text-slate-400 shrink-0">${esc(timeLabel)}</span>
+        </div>
+        <h4 class="text-xs font-bold leading-snug text-white line-clamp-2">${esc(t.title)}</h4>
+        ${t.toolName ? `<div class="px-2 py-1 bg-black/45 border border-[#2c3252] font-mono text-[10.5px] text-cyan-200 truncate">&gt; ${esc(t.toolName)} ${esc(t.toolInput || '')}</div>` : ''}
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <button type="button" onclick="focusTaskInStudio('${esc(t.id)}')" class="pixel-btn !px-2 !py-0.5 text-[10px]">${esc(tr('kb_btn_locate'))}</button>
+          <button type="button" onclick="copyTextWithToast('${esc(copyId)}', '${esc(tr('toast_copied_sid'))}')" class="pixel-btn !px-2 !py-0.5 text-[10px]">${esc(tr('kb_btn_copy_id'))}</button>
+        </div>
+      </article>`;
+    }
+
+    function renderAll() {
+      if (!currentData) return;
+      const { settings } = currentData;
+
+      document.getElementById('quick-show-done').checked = !!settings.showDone;
+      document.getElementById('done-limit-wrap').classList.toggle('hidden', !settings.showDone);
+      renderKanbanLimitOptions();
+      const sel = document.getElementById('quick-done-limit');
+      if ([...sel.options].some((o) => Number(o.value) === settings.doneLimit)) {
+        sel.value = String(settings.doneLimit);
+      }
+
+      renderQuotaTerminalModal(currentData);
+      renderViews();
+    }
+
+    function renderViews() {
+      if (!currentData) return;
+      const { columns, settings } = currentData;
+      const waiting = filterTasks(columns.waiting);
+      const working = filterTasks(columns.working);
+      const done = settings.showDone ? filterTasks(columns.done) : [];
+
+      window.orcaPixelStudio?.setData(currentData, { waiting, working, done }, activeEngineFilter);
+
+      document.getElementById('col-count-waiting').textContent = waiting.length;
+      document.getElementById('col-count-working').textContent = working.length;
+      document.getElementById('col-count-done').textContent = done.length;
+      document.getElementById('col-waiting').innerHTML = waiting.length
+        ? waiting.map((t) => renderKanbanCard(t, 'waiting')).join('')
+        : `<div class="py-8 text-center text-xs text-slate-500">${esc(tr('kb_empty_wait'))}</div>`;
+      document.getElementById('col-working').innerHTML = working.length
+        ? working.map((t) => renderKanbanCard(t, 'working')).join('')
+        : `<div class="py-8 text-center text-xs text-slate-500">${esc(tr('kb_empty_work'))}</div>`;
+      document.getElementById('col-done').innerHTML = done.length
+        ? done.map((t) => renderKanbanCard(t, 'done')).join('')
+        : `<div class="py-8 text-center text-xs text-slate-500">${esc(settings.showDone ? tr('kb_empty_done') : tr('kb_hidden_done'))}</div>`;
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      window.orcaPixelStudio?.syncLoopState();
+      if (document.visibilityState === 'visible') fetchStatus(false);
+      else scheduleNextPoll();
+    });
+
+    (async function bootstrap() {
+      window.ORCA_I18N?.applyDom(document);
+      renderKanbanLimitOptions();
+      syncSettingsLocalButtons();
+      window.ORCA_I18N?.onChange(() => {
+        renderKanbanLimitOptions();
+        syncSettingsLocalButtons();
+        if (currentData) renderAll();
+        window.orcaPixelStudio?.refreshLocale?.();
+        if (!document.getElementById('hall-modal').classList.contains('hidden')) renderHallModal();
+        if (!document.getElementById('arcade-modal').classList.contains('hidden')) renderArcadeHeroGrid();
+        if (!document.getElementById('gallery-modal').classList.contains('hidden')) renderGalleryView();
+      });
+
+      if (IS_DEMO_MODE) {
+        document.getElementById('arcade-demo-btn')?.classList.remove('hidden');
+        document.getElementById('hall-demo-btn')?.classList.remove('hidden');
+      }
+      updateFilterButtons();
+      await window.orcaPixelStudio?.init();
+      await fetchStatus(false);
+      if (INIT_MODAL === 'quota') openQuotaModal();
+      else if (INIT_MODAL === 'kanban') openKanbanModal();
+      else if (INIT_MODAL === 'arcade') openArcadeModal();
+      else if (INIT_MODAL === 'hall') openHallModal();
+      else if (INIT_MODAL === 'gallery') openGalleryModal(Number(URL_PARAMS.get('art') || 0));
+      else if (INIT_MODAL === 'settings') openSettings();
+      else if (URL_PARAMS.get('demoKairo') === '1') {
+        triggerKairoDemo();
+      } else if (URL_PARAMS.get('demoWalk') === '1') {
+        window.orcaPixelStudio?.triggerDemoWalkAndCoin();
+        window.orcaPixelStudio?.pets?.forEach((p) => window.orcaPixelStudio.interactWithPet(p));
+      } else if (URL_PARAMS.get('demoProps') === '1') {
+        window.orcaPixelStudio?.triggerDemoPropsShowcase();
+      } else if (URL_PARAMS.get('demoPlants') === '1') {
+        const st = window.orcaPixelStudio;
+        if (st) {
+          const ap = st.decorProps.find((d) => d.id === 'air_purifier');
+          if (ap) st.interactWithDecorProp(ap);
+          st.triggerDemoPlantsShowcase();
+          if (st.plantSpringTimer) { clearInterval(st.plantSpringTimer); st.plantSpringTimer = null; }
+          st.hoveredPlantId = 'plant_west_bot';
+          st.renderFrame();
+        }
+      } else if (URL_PARAMS.get('hoverFirst') === '1') {
+        const firstAct = window.orcaPixelStudio?.actors?.[0];
+        if (firstAct) {
+          window.orcaPixelStudio.hoveredActorId = firstAct.task.id;
+          window.orcaPixelStudio.renderFrame();
+        }
+      } else if (URL_PARAMS.get('select')) {
+        window.orcaPixelStudio?.selectTask(URL_PARAMS.get('select'), true);
+      }
+    })();
+  </script>
+</body>
+</html>
