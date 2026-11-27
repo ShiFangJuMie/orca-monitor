@@ -7,7 +7,7 @@
  *    - Indoors, modern overhead linear LED ceiling lights keep the office bright and welcoming at night (smart-office subtle
  *      zone step-down on completely empty desk islands — zero dark dorm-room spotlight circles!).
  * 2. Rich, Lived-In Tech Studio Decor (Never Empty Even With 0–1 Active Tasks):
- *    - Ergonomic charcoal mesh chairs + keyboards, mousepads & subtle personal touches (succulents, mugs, sticky notes) on ALL desks.
+ *    - Ergonomic charcoal mesh chairs + minimalist clean wooden desks (completely empty when unoccupied; sleek pixel laptop when occupied).
  *    - Multifunction Office Printer/Copier & Filing Station, West Credenza & Air Purifier, Central Eco-Planter & Mobile Scrum Board,
  *      Cat Cushion, Pantry Bistro Bar & Barstools, Lounge Woven Rug, Beanbag Poufs & Floor Lamp, plus a gliding Robot Vacuum!
  */
@@ -1062,7 +1062,9 @@
     }
 
     /**
-     * Draw Modern Studio Workstation (Rich everyday office details even when idle; NO bedroom desk lamps!)
+     * Draw Modern Minimalist Studio Workstation:
+     * - Unoccupied: 100% clean, empty warm-oak tabletop (zero monitors, towers, or clutter).
+     * - Occupied: Hero opens a sleek 16-bit aluminum laptop centered on the desk + front LED progress bar.
      */
     drawStudioWorkstation(targetCtx, seat, stInfo) {
       const dx = seat.deskX, dy = seat.deskY;
@@ -1074,30 +1076,20 @@
       const occupied = !!stInfo?.active;
       const pal = occupied ? (ENGINE_PALETTES[stInfo.engine] || ENGINE_PALETTES.unknown) : null;
 
-      px(dx - 1, dy + 17, 40, 4, 'rgba(7, 10, 18, 0.32)');
+      px(dx - 1, dy + 17, 40, 4, 'rgba(7, 10, 18, 0.30)');
       if (occupied && pal) {
-        px(dx + 1, dy + 16, 36, 5, pal.glow);
+        px(dx + 2, dy + 16, 34, 4, pal.glow);
       }
 
-      // Frosted slate front modesty trim + warm oak desktop
+      // Minimalist warm-oak tabletop & front modesty panel
       px(dx, dy, 38, 15, '#141016');
-      px(dx + 1, dy + 1, 36, 4, occupied ? '#d49a6a' : '#c28a5c');
-      px(dx + 1, dy + 5, 36, 9, occupied ? '#9f6640' : '#8d5938');
+      px(dx + 1, dy + 1, 36, 4, occupied ? '#d49a6a' : '#c68f63');
+      px(dx + 1, dy + 4, 36, 1, occupied ? '#e2ae80' : '#d39d72');
+      px(dx + 1, dy + 5, 36, 9, occupied ? '#9f6640' : '#8f5b3a');
+      px(dx + 1, dy + 5, 36, 1, '#78492c');
 
       if (occupied && pal) {
-        // Active Engine-Colored Desk Mat
-        px(dx + 5, dy + 1, 20, 3, pal.mat);
-        px(dx + 6, dy + 1, 18, 2, pal.dot);
-        px(dx + 7, dy + 1, 16, 1, pal.led);
-      } else {
-        // Everyday sleek dark-slate keyboard & mousepad on idle desks so they look like real workstations!
-        px(dx + 7, dy + 1, 12, 3, '#27303f');
-        px(dx + 8, dy + 2, 8, 1, '#64748b'); // compact mechanical keyboard keys
-        px(dx + 17, dy + 2, 2, 1, '#94a3b8'); // wireless mouse
-      }
-
-      if (occupied && pal) {
-        // Diegetic Front Modesty-Panel Pixel Stage LED Progress Bar!
+        // Diegetic Front Modesty-Panel Pixel Stage LED Progress Bar
         // (Amber = Reading/Planning, Cyan = Coding, Violet = Command/Testing, Emerald = Subagent Swarm)
         px(dx + 5, dy + 7, 28, 5, '#141016');
         px(dx + 6, dy + 8, 26, 3, '#0b101d');
@@ -1107,17 +1099,15 @@
         const fillW = Math.max(4, Math.min(26, Math.round((pct / 100) * 26)));
         px(dx + 6, dy + 8, fillW, 1, pHi);
         px(dx + 6, dy + 9, fillW, 2, pCol);
-        // Flowing white pixel pulse gliding along the active stage LED bar
         const runnerX = dx + 6 + ((this.tick * 3 + seat.idx * 5) % Math.max(2, fillW - 1));
         px(runnerX, dy + 8, 2, 2, '#ffffff');
-        // Subtle engine dot accent on left corner of panel + overload blink on right
         px(dx + 2, dy + 8, 2, 3, pal.dot);
         if (stInfo.overloaded && (this.tick % 2 === 0)) {
           px(dx + 34, dy + 8, 2, 3, '#ef4444');
         }
       } else {
-        px(dx + 4, dy + 8, 12, 1, '#6b4025');
-        px(dx + 22, dy + 8, 12, 1, '#6b4025');
+        // Clean recessed wood seam on unoccupied desks
+        px(dx + 8, dy + 9, 22, 1, '#75472b');
       }
 
       // Sleek matte-charcoal steel desk legs
@@ -1126,79 +1116,38 @@
       px(dx + 32, dy + 15, 4, 4, '#141016');
       px(dx + 33, dy + 15, 2, 3, '#334155');
 
-      const drawMonitorWithLed = (mx, my) => {
-        if (!this.imgs.PC_BACK) return;
-        targetCtx.drawImage(this.imgs.PC_BACK, Math.round(mx), Math.round(my));
-        if (occupied && pal) {
-          px(mx + 6, my + 12, 4, 2, stInfo.phaseCol || pal.led);
-          px(mx + 4, dy + 1, 7, 1, stInfo.phaseHi || pal.led);
-        } else {
-          px(mx + 7, my + 12, 2, 1, '#38bdf8'); // sleek standby LED
-          // Occasional tiny sticky note on monitor corner
-          if ((seat.idx % 4) === 1) {
-            px(mx + 11, my + 3, 3, 3, '#fde047');
-          }
-        }
-      };
+      // Sleek 16-Bit Pixel Laptop (only present when an engineer is seated at the desk!)
+      if (occupied && pal) {
+        const lx = dx + 11; // 14px wide, centered directly in front of the 16px seated hero (dx + 10..26)
+        const lidGlow = stInfo.phaseCol || pal.led;
+        const lidHi = stInfo.phaseHi || '#ffffff';
 
-      if (occupied && stInfo.dual) {
-        drawMonitorWithLed(dx - 1, dy - 12);
-        drawMonitorWithLed(dx + 23, dy - 12);
-      } else {
-        drawMonitorWithLed(dx + 22, dy - 12);
-      }
+        // Chamfered aluminum laptop lid outline
+        px(lx + 1, dy - 6, 12, 1, '#141018');
+        px(lx,     dy - 5, 14, 7, '#141018');
 
-      // Everyday personal desk touches on idle desks (mini succulent pot, tumbler, or notebook)
-      if (!occupied) {
-        const variant = seat.idx % 5;
-        if (variant === 0) {
-          // Tiny terracotta succulent pot on desk corner (sways when clicked!)
-          const succSway = this.plantSway.get(`succ_${seat.id}`);
-          const sOff = succSway ? Math.round(this.getPlantTipOffset(succSway, 1.8)) : 0;
-          px(dx + 2, dy - 2, 4, 3, '#c2410c');
-          px(dx + 2 + sOff, dy - 4, 4, 2, '#22c55e');
-          px(dx + 3 + sOff, dy - 5, 2, 1, '#4ade80');
-        } else if (variant === 2) {
-          // Insulated stainless mug
-          px(dx + 3, dy - 3, 3, 4, '#38bdf8');
-          px(dx + 3, dy - 4, 3, 1, '#f8fafc');
-        } else if (variant === 4) {
-          // Closed Moleskine notebook + pen
-          px(dx + 2, dy + 1, 4, 3, '#3b82f6');
-        }
-      }
+        // Screen edge glow along top rim + subtle typing light shimmer
+        px(lx + 1, dy - 5, 12, 1, lidGlow);
+        px(lx + 2 + ((this.tick * 3 + seat.idx) % 8), dy - 5, 2, 1, lidHi);
 
-      if (occupied && !stInfo.dual && this.imgs.COFFEE) {
-        targetCtx.drawImage(this.imgs.COFFEE, Math.round(dx + 3), Math.round(dy - 3));
-      }
+        // Brushed silver / space-grey anodized aluminum back shell
+        px(lx + 1, dy - 4, 12, 2, '#e2e8f0');
+        px(lx + 1, dy - 2, 12, 2, '#cbd5e1');
+        px(lx + 1, dy,     12, 1, '#94a3b8');
 
-      // Stage 2+ Evolution (15m+): Energy Drink Can + Reference Tech Book Stack!
-      if (occupied && stInfo.stage >= 2) {
-        px(dx + 5, dy - 3, 4, 5, '#141018');
-        px(dx + 6, dy - 2, 2, 3, '#22c55e');
-        px(dx + 6, dy - 2, 2, 1, '#bbf7d0');
+        // Glowing center pixel emblem on laptop lid
+        px(lx + 6, dy - 3, 2, 2, '#ffffff');
+        px(lx + 6, dy - 2, 2, 1, lidHi);
 
-        px(dx + 34, dy - 4, 6, 6, '#141018');
-        px(dx + 35, dy - 3, 4, 1, '#f43f5e');
-        px(dx + 35, dy - 2, 4, 1, '#f8fafc');
-        px(dx + 35, dy - 1, 4, 1, '#3b82f6');
-        px(dx + 35, dy,     4, 1, '#facc15');
-      }
+        // Dark hinge crease + slim base wedge resting on oak tabletop
+        px(lx + 1, dy + 1, 12, 1, '#334155');
+        px(lx,     dy + 2, 14, 1, '#141018');
+        px(lx + 1, dy + 2, 12, 1, '#94a3b8');
+        px(lx + 1, dy + 3, 12, 1, 'rgba(15, 23, 42, 0.28)');
 
-      if (occupied && stInfo.flagColor) {
-        const fx = dx + 12, fy = dy + 1;
-        px(fx, fy - 8, 1, 9, '#141016');
-        px(fx + 1, fy - 8, 6, 4, '#141016');
-        px(fx + 1, fy - 7, 5, 2, stInfo.flagColor);
-      }
-
-      if (occupied && stInfo.hasCmd) {
-        const sx = dx + 39, sy = dy + 2;
-        px(sx, sy, 9, 15, '#141016');
-        px(sx + 1, sy + 1, 7, 13, '#334155');
-        px(sx + 2, sy + 3, 5, 2, '#0f172a');
-        px(sx + 2, sy + 7, 2, 2, stInfo.blink ? '#4ade80' : '#14532d');
-        px(sx + 5, sy + 7, 2, 2, !stInfo.blink ? '#facc15' : '#713f12');
+        // Minimalist wireless mouse beside the laptop
+        px(lx + 16, dy + 1, 3, 2, '#141018');
+        px(lx + 17, dy + 1, 1, 1, '#e2e8f0');
       }
     }
 
@@ -2251,8 +2200,18 @@
         ? this.getTintedCanvas('CUSHIONED_CHAIR_FRONT', { h: 220, s: 16, b: -26, c: 12 })
         : null;
 
+      // Only show laptop & active chair on desks where an engineer is actually seated right now
+      const seatedSeatIds = new Set();
+      this.actors.forEach((actor, idx) => {
+        if (actor.task.state === 'working' && actor.seat) {
+          const pos = this.getActorPixelPos(actor, idx);
+          if (!pos.walking) seatedSeatIds.add(actor.seat.id);
+        }
+      });
+
       this.studioSeats.forEach((seat) => {
-        const stInfo = this.activeDesks.get(seat.id);
+        const rawSt = this.activeDesks.get(seat.id);
+        const stInfo = (rawSt?.active && seatedSeatIds.has(seat.id)) ? rawSt : null;
         const cy = (seat.row - 0.45) * TILE;
         add(cy + 16, () => {
           if (stInfo?.active) {
@@ -2264,7 +2223,7 @@
               ctx.drawImage(tintedChair, Math.round(seat.col * TILE), Math.round(cy + 8));
             }
           } else if (idleErgoChair) {
-            ctx.drawImage(idleErgoChair, Math.round(seat.col * TILE), Math.round(cy + 8));
+            ctx.drawImage(idleErgoChair, Math.round(seat.col * TILE), Math.round(cy + 10));
           }
         });
 
@@ -3428,13 +3387,6 @@
       for (const pl of this.plants) {
         if (mx >= pl.x - 2 && mx <= pl.x + pl.w + 2 && my >= pl.y - 2 && my <= pl.y + pl.h + 2) {
           return pl;
-        }
-      }
-      for (const seat of this.studioSeats) {
-        if ((seat.idx % 5) !== 0 || this.activeDesks.get(seat.id)?.active) continue;
-        const sx = seat.deskX + 1, sy = seat.deskY - 6;
-        if (mx >= sx - 2 && mx <= sx + 7 && my >= sy - 2 && my <= sy + 8) {
-          return { id: `succ_${seat.id}`, x: sx, y: sy, w: 6, h: 6, amp: 1.8, isDeskSucculent: true, labelKey: 'pl_succ' };
         }
       }
       return null;
