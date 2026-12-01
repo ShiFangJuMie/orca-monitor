@@ -891,6 +891,11 @@
           </div>
 
           <label class="flex items-center gap-2 p-2 pixel-inset cursor-pointer">
+            <input id="set-inc-cli" type="checkbox" class="accent-indigo-500" />
+            <span data-i18n="set_inc_cli">纳入外部独立命令行会话 (agy / claude / codex / gemini)</span>
+          </label>
+
+          <label class="flex items-center gap-2 p-2 pixel-inset cursor-pointer">
             <input id="set-show-unavail-quotas" type="checkbox" class="accent-indigo-500" />
             <span data-i18n="set_show_unavail">在配额监控终端中显示未接入的账号项</span>
           </label>
@@ -1327,11 +1332,12 @@
 
     function openSettings() {
       closeAllModals();
-      const s = currentData?.settings || { maxConcurrentPerEngine: 5, refreshIntervalSec: 30, showDone: false, doneLimit: 12, showUnavailableQuotas: false };
+      const s = currentData?.settings || { maxConcurrentPerEngine: 5, refreshIntervalSec: 30, showDone: false, doneLimit: 12, showUnavailableQuotas: false, includeStandaloneCli: true };
       document.getElementById('set-max-concurrent').value = s.maxConcurrentPerEngine;
       document.getElementById('set-refresh-sec').value = s.refreshIntervalSec;
       document.getElementById('set-show-done').checked = !!s.showDone;
       document.getElementById('set-done-limit').value = s.doneLimit;
+      document.getElementById('set-inc-cli').checked = s.includeStandaloneCli !== false;
       document.getElementById('set-show-unavail-quotas').checked = !!s.showUnavailableQuotas;
       syncSettingsLocalButtons();
       document.getElementById('settings-modal').classList.remove('hidden');
@@ -1528,6 +1534,7 @@
         refreshIntervalSec: Number(document.getElementById('set-refresh-sec').value),
         showDone: document.getElementById('set-show-done').checked,
         doneLimit: Number(document.getElementById('set-done-limit').value),
+        includeStandaloneCli: document.getElementById('set-inc-cli').checked,
         showUnavailableQuotas: document.getElementById('set-show-unavail-quotas').checked,
       });
       closeSettings();
@@ -1654,6 +1661,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold shrink-0" style="background:${meta.badgeBg};color:${meta.badgeFg}">${esc(meta.short)}</span>
+            ${t.source === 'cli' ? '<span class="px-1 py-0.5 text-[9.5px] font-mono font-bold bg-sky-950 text-sky-300 border border-sky-600/70 shrink-0">CLI</span>' : ''}
             <span class="text-[11px] font-bold text-slate-200 truncate">${esc(t.repo)}</span>
           </div>
           <span class="text-[10px] font-mono text-slate-400 shrink-0">${esc(timeLabel)}</span>

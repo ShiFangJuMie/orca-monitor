@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from cli_probe import build_standalone_cli_tasks, discover_standalone_cli_raw
+
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = (BASE_DIR / "static").resolve()
 SETTINGS_FILE = Path(os.environ.get("ORCA_MONITOR_SETTINGS", str(BASE_DIR / "settings.json")))
@@ -64,6 +66,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "showDone": True,
     "doneLimit": 12,
     "showUnavailableQuotas": False,
+    "includeStandaloneCli": True,
 }
 
 _settings_lock = threading.Lock()
@@ -72,7 +75,7 @@ _cache_data: dict[str, Any] | None = None
 _cache_ts: float = 0.0
 _tool_latch: dict[str, dict[str, Any]] = {}
 _static_etag_cache: dict[str, tuple[float, str, bytes, bytes]] = {}
-_executor = ThreadPoolExecutor(max_workers=2)
+_executor = ThreadPoolExecutor(max_workers=3)
 
 READ_TOOLS = frozenset(
     {
@@ -116,6 +119,7 @@ ORCH_TOOLS = frozenset(
         "define_subagent",
         "manage_subagents",
         "task",
+        "agent",
         "run_workflow",
         "swarm",
         "send_message",
@@ -178,6 +182,9 @@ def sanitize_settings(data: dict[str, Any]) -> dict[str, Any]:
         "doneLimit": clamp_int(data.get("doneLimit"), DEFAULT_SETTINGS["doneLimit"], 0, 200),
         "showUnavailableQuotas": bool(
             data.get("showUnavailableQuotas", DEFAULT_SETTINGS["showUnavailableQuotas"])
+        ),
+        "includeStandaloneCli": bool(
+            data.get("includeStandaloneCli", DEFAULT_SETTINGS["includeStandaloneCli"])
         ),
     }
 
@@ -445,10 +452,13 @@ def extract_tasks(ps_result: dict[str, Any]) -> list[dict[str, Any]]:
         link_badge = extract_link_badge(wt)
         pose = classify_pose(state, effective_tool, active_subagents)
 
+        native_id = pane_key.split(":")[-1] if ":" in pane_key else ""
         tasks.append(
             {
                 "id": task_id,
                 "sessionId": ag.get("orcaSessionId") or "",
+                "nativeId": native_id,
+                "source": "orca",
                 "engine": engine,
                 "state": state,
                 "rawState": raw_state,
@@ -556,9 +566,11 @@ def build_snapshot(force: bool = False) -> dict[str, Any]:
 
         fut_ps = _executor.submit(run_orca_json, ["worktree", "ps", "--limit", "200", "--json"])
         fut_acct = _executor.submit(run_orca_json, ["account", "list", "--json"])
+        fut_cli = _executor.submit(discover_standalone_cli_raw)
 
         ps_result, ps_err = fut_ps.result()
         acct_result, acct_err = fut_acct.result()
+        cli_raw_procs = fut_cli.result()
 
         errors: list[str] = []
         if ps_err:
@@ -566,46 +578,21 @@ def build_snapshot(force: bool = False) -> dict[str, Any]:
         if acct_err:
             errors.append(f"account list: {acct_err}")
 
-        tasks = extract_tasks(ps_result or {})
-        active_engines = {t["engine"] for t in tasks}
+        orca_tasks = extract_tasks(ps_result or {})
+        orca_claimed_ids: set[str] = set()
+        for ot in orca_tasks:
+            for key in ("id", "sessionId", "nativeId"):
+                val = ot.get(key)
+                if val:
+                    orca_claimed_ids.add(str(val))
+            for sub in ot.get("subagents") or []:
+                if sub.get("id"):
+                    orca_claimed_ids.add(str(sub["id"]))
+
+        cli_tasks = build_standalone_cli_tasks(cli_raw_procs, orca_claimed_ids, classify_pose)
+        all_tasks = [*orca_tasks, *cli_tasks]
+        active_engines = {t["engine"] for t in all_tasks}
         quotas = extract_quotas(acct_result or {}, active_engines)
-
-        waiting = sorted(
-            [t for t in tasks if t["state"] == "waiting"],
-            key=lambda x: x["stateStartedAt"] or x["updatedAt"],
-        )
-        working = sorted(
-            [t for t in tasks if t["state"] == "working"],
-            key=lambda x: x["updatedAt"],
-            reverse=True,
-        )
-        done_all = sorted(
-            [t for t in tasks if t["state"] == "done"],
-            key=lambda x: x["updatedAt"],
-            reverse=True,
-        )
-
-        engine_names = sorted(
-            active_engines | {"antigravity", "claude", "codex"},
-            key=lambda e: (
-                0 if e == "antigravity" else 1 if e == "claude" else 2 if e == "codex" else 9,
-                e,
-            ),
-        )
-        by_engine: dict[str, dict[str, int]] = {}
-        for eng in engine_names:
-            eng_tasks = [t for t in tasks if t["engine"] == eng]
-            w_cnt = sum(1 for t in eng_tasks if t["state"] == "working")
-            wait_cnt = sum(1 for t in eng_tasks if t["state"] == "waiting")
-            sub_cnt = sum(t["activeSubagentCount"] for t in eng_tasks)
-            done_cnt = sum(1 for t in eng_tasks if t["state"] == "done")
-            by_engine[eng] = {
-                "working": w_cnt,
-                "waiting": wait_cnt,
-                "activeSubagents": sub_cnt,
-                "effectiveConcurrency": w_cnt + sub_cnt,
-                "done": done_cnt,
-            }
 
         raw_snapshot = {
             "generatedAt": int(time.time() * 1000),
@@ -614,10 +601,7 @@ def build_snapshot(force: bool = False) -> dict[str, Any]:
             "port": PORT,
             "cacheHit": False,
             "errors": errors,
-            "allWaiting": waiting,
-            "allWorking": working,
-            "allDone": done_all,
-            "byEngine": by_engine,
+            "allTasks": all_tasks,
             "quotas": quotas,
         }
         _cache_data = raw_snapshot
@@ -626,10 +610,49 @@ def build_snapshot(force: bool = False) -> dict[str, Any]:
 
 
 def apply_view_settings(raw: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
-    waiting = raw["allWaiting"]
-    working = raw["allWorking"]
-    done_all = raw["allDone"]
-    by_engine = raw["byEngine"]
+    include_cli = settings.get("includeStandaloneCli", True)
+    tasks = [
+        t for t in (raw.get("allTasks") or []) if include_cli or t.get("source") != "cli"
+    ]
+
+    waiting = sorted(
+        [t for t in tasks if t["state"] == "waiting"],
+        key=lambda x: x["stateStartedAt"] or x["updatedAt"],
+    )
+    working = sorted(
+        [t for t in tasks if t["state"] == "working"],
+        key=lambda x: x["updatedAt"],
+        reverse=True,
+    )
+    done_all = sorted(
+        [t for t in tasks if t["state"] == "done"],
+        key=lambda x: x["updatedAt"],
+        reverse=True,
+    )
+
+    active_engines = {t["engine"] for t in tasks}
+    engine_names = sorted(
+        active_engines | {"antigravity", "claude", "codex"},
+        key=lambda e: (
+            0 if e == "antigravity" else 1 if e == "claude" else 2 if e == "codex" else 9,
+            e,
+        ),
+    )
+    by_engine: dict[str, dict[str, int]] = {}
+    for eng in engine_names:
+        eng_tasks = [t for t in tasks if t["engine"] == eng]
+        w_cnt = sum(1 for t in eng_tasks if t["state"] == "working")
+        wait_cnt = sum(1 for t in eng_tasks if t["state"] == "waiting")
+        sub_cnt = sum(t["activeSubagentCount"] for t in eng_tasks)
+        done_cnt = sum(1 for t in eng_tasks if t["state"] == "done")
+        by_engine[eng] = {
+            "working": w_cnt,
+            "waiting": wait_cnt,
+            "activeSubagents": sub_cnt,
+            "effectiveConcurrency": w_cnt + sub_cnt,
+            "done": done_cnt,
+        }
+
     limit_per_engine = settings["maxConcurrentPerEngine"]
     done_limit = settings["doneLimit"]
     show_done = settings["showDone"]

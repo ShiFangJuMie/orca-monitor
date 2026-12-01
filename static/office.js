@@ -1109,18 +1109,27 @@
       px(dx + 1, dy + 12, 36, 2, occupied ? '#744429' : '#683c24');
 
       if (occupied && pal) {
-        // Diegetic Front Modesty-Panel Pixel Stage LED Progress Bar
-        px(dx + 5, dy + 7, 28, 5, '#261710');
-        px(dx + 6, dy + 8, 26, 3, '#0d1322');
-        const pct = stInfo.phasePct || 30;
-        const pCol = stInfo.phaseCol || pal.dot;
-        const pHi = stInfo.phaseHi || '#ffffff';
-        const fillW = Math.max(4, Math.min(26, Math.round((pct / 100) * 26)));
-        px(dx + 6, dy + 8, fillW, 1, pHi);
-        px(dx + 6, dy + 9, fillW, 2, pCol);
-        const runnerX = dx + 6 + ((this.tick * 3 + seat.idx * 5) % Math.max(2, fillW - 1));
-        px(runnerX, dy + 8, 2, 2, '#ffffff');
-        px(dx + 2, dy + 8, 2, 3, pal.dot);
+        // Diegetic Front Modesty-Panel Engine Badge (AGY / CC / CDX / GEM) + Full-Width Engine Activity LED
+        px(dx + 2, dy + 6, 34, 7, '#261710');
+        px(dx + 3, dy + 7, 32, 5, '#0d1322');
+
+        const engShort = pal.short || 'AGT';
+        const txtW = engShort.length * 4 - 1;
+        const txtX = dx + 4 + Math.floor((12 - txtW) / 2);
+        this.drawTinyPixelText(targetCtx, engShort, txtX, dy + 7, pal.led);
+
+        // Subtle divider between engine label and full-width activity bar
+        px(dx + 16, dy + 7, 1, 5, '#1e293b');
+
+        // Full-width engine-colored active LED strip with smooth scanning pulse (no fake % length)
+        const barX = dx + 18;
+        const barW = 15;
+        px(barX, dy + 8, barW, 1, pal.led);
+        px(barX, dy + 9, barW, 2, pal.dot);
+        const pulseX = barX + ((this.tick * 2 + seat.idx * 3) % (barW - 2));
+        px(pulseX, dy + 8, 3, 1, '#ffffff');
+        px(pulseX + 1, dy + 9, 2, 1, pal.badgeFg || '#ffffff');
+
         if (stInfo.overloaded && (this.tick % 2 === 0)) {
           px(dx + 34, dy + 8, 2, 3, '#ef4444');
         }
@@ -1137,8 +1146,8 @@
       // Sleek 16-Bit Pixel Laptop (only present when an engineer is seated at the desk!)
       if (occupied && pal) {
         const lx = dx + 11;
-        const lidGlow = stInfo.phaseCol || pal.led;
-        const lidHi = stInfo.phaseHi || '#ffffff';
+        const lidGlow = pal.dot;
+        const lidHi = pal.led;
 
         // Chamfered anodized-slate laptop lid outline
         px(lx + 1, dy - 6, 12, 1, '#222c3d');
@@ -1829,7 +1838,9 @@
       }
 
       for (const [id, entry] of this.celebratingDone.entries()) {
-        if (!seenIds.has(id)) {
+        if (seenIds.has(id)) {
+          this.celebratingDone.delete(id);
+        } else {
           nextActors.push(entry.actor);
         }
       }
@@ -2261,19 +2272,16 @@
         );
       }
 
-      // (f) Seated Engineers' Open Laptop Screen Bounce Light (illuminates face, hands & oak desk!)
+      // (f) Seated Engineers' Open Laptop Screen Bounce Light (engine-colored glow!)
       this.actors.forEach((actor, idx) => {
         if (!this.isActorSeatedAtDesk(actor, idx)) return;
         const stInfo = this.activeDesks.get(actor.seat.id);
         if (!stInfo?.active) return;
         const lx = actor.seat.deskX + 18;
         const ly = actor.seat.deskY - 4;
-        const pCol = stInfo.phaseCol || '#38bdf8';
-        let rgb = '56, 189, 248';
-        if (pCol === '#fbbf24') rgb = '251, 191, 36';
-        else if (pCol === '#c084fc') rgb = '192, 132, 252';
-        else if (pCol === '#4ade80') rgb = '74, 222, 128';
-        else if (pCol === '#818cf8') rgb = '129, 140, 248';
+        const pal = ENGINE_PALETTES[stInfo.engine] || ENGINE_PALETTES.unknown;
+        const [r, g, b] = hexToRgb(pal.dot || '#38bdf8');
+        const rgb = `${r}, ${g}, ${b}`;
         drawRadialGlow(
           lx, ly, 26,
           `rgba(${rgb}, ${(0.20 * glowScale).toFixed(3)})`,
@@ -2834,12 +2842,18 @@
 
     drawTinyPixelText(ctx, text, x, y, col) {
       const GLYPHS = {
-        'C': ['111', '100', '100', '100', '111'],
-        'O': ['111', '101', '101', '101', '111'],
-        'M': ['101', '111', '111', '101', '101'],
+        'A': ['010', '101', '111', '101', '101'],
         'B': ['110', '101', '110', '101', '110'],
-        'U': ['101', '101', '101', '101', '111'],
+        'C': ['111', '100', '100', '100', '111'],
+        'D': ['110', '101', '101', '101', '110'],
+        'E': ['111', '100', '110', '100', '111'],
         'G': ['111', '100', '101', '101', '111'],
+        'M': ['101', '111', '111', '101', '101'],
+        'O': ['111', '101', '101', '101', '111'],
+        'T': ['111', '010', '010', '010', '010'],
+        'U': ['101', '101', '101', '101', '111'],
+        'X': ['101', '101', '010', '101', '101'],
+        'Y': ['101', '101', '010', '010', '010'],
         '!': ['010', '010', '010', '000', '010'],
         '+': ['000', '010', '111', '010', '000'],
         '-': ['000', '000', '111', '000', '000'],
@@ -3109,13 +3123,13 @@
           actText = t.unread ? tr('act_new_done') : tr('act_resting');
         }
 
-        const ck = `${repoShort}|${actText}|${isSel ? 1 : 0}|${phMeta ? phMeta.pct + phMeta.col : ''}`;
+        const ck = `${pal.short}|${repoShort}|${actText}|${isSel ? 1 : 0}|${showPhaseBar ? pal.dot : ''}`;
         if (el.dataset.ck !== ck) {
           el.dataset.ck = ck;
           const esc = window.esc || ((s) => String(s || ''));
           const rowHtml = `<span class="b-row"><span class="b-dot" style="background:${pal.dot}"></span><span class="b-name">${esc(repoShort)}</span><span class="b-sep">·</span><span class="b-act">${esc(actText)}</span></span>`;
-          const barHtml = phMeta
-            ? `<span class="b-phase-track"><span class="b-phase-fill" style="width:${phMeta.pct}%;background:${phMeta.col}"></span></span>`
+          const barHtml = showPhaseBar
+            ? `<span class="b-phase-track"><span class="b-phase-fill" style="width:100%;background:${pal.dot}"></span></span>`
             : '';
           el.innerHTML = rowHtml + barHtml;
         }

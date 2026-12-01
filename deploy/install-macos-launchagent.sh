@@ -34,7 +34,7 @@ cat > "$PLIST_PATH" <<EOF
     <key>ORCA_MONITOR_PORT</key>
     <string>${PORT}</string>
     <key>PATH</key>
-    <string>/Applications/Orca.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <string>/Applications/Orca.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>PYTHONUNBUFFERED</key>
     <string>1</string>
   </dict>

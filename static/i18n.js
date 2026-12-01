@@ -235,6 +235,7 @@
       set_show_done: '休息区显示已完成角色',
       set_done_limit_hint: '最多保留条数 (0=全部)',
       set_show_unavail: '在配额监控终端中显示未接入的账号项',
+      set_inc_cli: '纳入外部独立命令行会话 (agy / claude / codex / gemini)',
 
       // Scene Tooltips, Bubbles & Zones
       st_tip_tv: '点击查看 5H / 周限额与并发详情',
@@ -491,6 +492,7 @@
       set_show_done: '休息區顯示已完成角色',
       set_done_limit_hint: '最多保留筆數 (0=全部)',
       set_show_unavail: '在配額監控終端中顯示未接入的帳號項',
+      set_inc_cli: '納入外部獨立命令列工作階段 (agy / claude / codex / gemini)',
 
       st_tip_tv: '點擊查看 5H / 週配額與並行詳情',
       st_tip_kanban: '點擊打開任務作戰看板',
@@ -744,6 +746,7 @@
       set_show_done: 'Show finished heroes in lounge',
       set_done_limit_hint: 'Max completed shown (0=all)',
       set_show_unavail: 'Show unlinked providers in Quota Terminal',
+      set_inc_cli: 'Include standalone CLI sessions (agy / claude / codex / gemini)',
 
       st_tip_tv: 'Click to open 5H / Weekly Rate-Limit & Concurrency Terminal',
       st_tip_kanban: 'Click to open Studio Mission Kanban Board',
@@ -997,6 +1000,7 @@
       set_show_done: '完了キャラを休憩室に表示',
       set_done_limit_hint: '最大表示件数 (0=すべて)',
       set_show_unavail: '未連携のアカウントもターミナルに表示',
+      set_inc_cli: '外部の単独 CLI セッションも含める (agy / claude / codex / gemini)',
 
       st_tip_tv: 'クリックして 5H/週間クォータ＆並列監視ターミナルを開く',
       st_tip_kanban: 'クリックして作戦カンバンボードを開く',
@@ -1250,6 +1254,7 @@
       set_show_done: '휴게실에 완료 캐릭터 표시',
       set_done_limit_hint: '최대 표시 개수 (0=전체)',
       set_show_unavail: '미연결 계정도 할당량 터미널에 표시',
+      set_inc_cli: '외부 단독 CLI 세션도 포함 (agy / claude / codex / gemini)',
 
       st_tip_tv: '클릭하여 5시간 / 주간 한도 및 동시성 터미널 열기',
       st_tip_kanban: '클릭하여 작전 칸반 보드 열기',
@@ -1503,6 +1508,7 @@
       set_show_done: 'Mostrar héroes terminados en sala',
       set_done_limit_hint: 'Máx. completados (0=todos)',
       set_show_unavail: 'Mostrar cuentas no vinculadas en Terminal',
+      set_inc_cli: 'Incluir sesiones CLI independientes (agy / claude / codex / gemini)',
 
       st_tip_tv: 'Clic para ver Terminal de Cuotas 5H / Semanal',
       st_tip_kanban: 'Clic para abrir Tablero Kanban',
@@ -1756,6 +1762,7 @@
       set_show_done: 'Afficher les héros terminés au salon',
       set_done_limit_hint: 'Nombre max affiché (0=tous)',
       set_show_unavail: 'Afficher les comptes non liés dans le Terminal',
+      set_inc_cli: 'Inclure les sessions CLI autonomes (agy / claude / codex / gemini)',
 
       st_tip_tv: 'Cliquer pour ouvrir le Terminal Quotas 5H / Hebdo',
       st_tip_kanban: 'Cliquer pour ouvrir le Tableau Kanban',
@@ -2009,6 +2016,7 @@
       set_show_done: 'Fertige Helden in Lounge zeigen',
       set_done_limit_hint: 'Max. Anzahl (0=alle)',
       set_show_unavail: 'Nicht verbundene Konten im Terminal zeigen',
+      set_inc_cli: 'Eigenständige CLI-Sitzungen einbeziehen (agy / claude / codex / gemini)',
 
       st_tip_tv: 'Klicken für 5H- / Wochen-Kontingent-Terminal',
       st_tip_kanban: 'Klicken für Studio-Kanban-Board',
